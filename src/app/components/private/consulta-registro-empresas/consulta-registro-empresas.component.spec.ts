@@ -184,11 +184,27 @@ describe('ConsultaRegistroEmpresasComponent', () => {
       expect(componente.registros).toEqual([]);
     });
 
-    it('con code 400 por el tope muestra el mensaje (RQ-11)', () => {
-      const tope = 'La búsqueda arroja demasiados resultados; use un criterio más preciso';
-      servicio.consultarRegistroEmpresas.and.returnValue(respuesta([], 0, 400, tope));
+    it('el tope se muestra como aviso (no error) y también en la tabla (RQ-11)', () => {
+      const tope =
+        'Hay más de 100 empresas con ese criterio. Escriba más letras de la razón social o busque por NIT, correo o documento.';
+      servicio.consultarRegistroEmpresas.and.returnValue(
+        of({ code: 400, message: tope, data: { excede_tope: true, tope: 100 } } as any)
+      );
       buscar('RAZON_SOCIAL', 'ejemplo');
-      expect(mensajes.add).toHaveBeenCalledWith(jasmine.objectContaining({ detail: tope }));
+      expect(mensajes.add).toHaveBeenCalledWith(
+        jasmine.objectContaining({ severity: 'warn', summary: 'Afine la búsqueda', detail: tope })
+      );
+      expect(componente.registros).toEqual([]);
+      expect(texto()).toContain(tope);
+      expect(texto()).not.toContain('No hay registros para mostrar.');
+    });
+
+    it('un 400 de validación sigue siendo error', () => {
+      servicio.consultarRegistroEmpresas.and.returnValue(
+        respuesta([], 0, 400, 'tipo_filtro debe ser NIT, RAZON_SOCIAL, CORREO o DOCUMENTO')
+      );
+      buscar('NIT', '900000001');
+      expect(mensajes.add).toHaveBeenCalledWith(jasmine.objectContaining({ severity: 'error' }));
     });
 
     it('si falla la conexión muestra un mensaje genérico', () => {

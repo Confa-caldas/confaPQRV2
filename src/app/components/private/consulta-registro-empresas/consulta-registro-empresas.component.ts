@@ -173,6 +173,15 @@ export class ConsultaRegistroEmpresasComponent {
           this.registros = respuesta.data.registros || [];
           this.total = respuesta.data.total || 0;
           this.mensajeSinResultados = this.registros.length ? '' : respuesta.message;
+        } else if (this.excedeTope(respuesta)) {
+          // No es un error: la búsqueda es demasiado amplia (protege los correos, RN-07).
+          this.vaciar();
+          this.mensajeSinResultados = respuesta.message;
+          this.mensajes.add({
+            severity: 'warn',
+            summary: 'Afine la búsqueda',
+            detail: respuesta.message,
+          });
         } else {
           this.vaciar();
           this.mensajes.add({
@@ -193,6 +202,11 @@ export class ConsultaRegistroEmpresasComponent {
         });
       },
     });
+  }
+
+  private excedeTope(respuesta: BodyResponse<unknown>): boolean {
+    const datos = respuesta.data as { excede_tope?: boolean } | null;
+    return respuesta.code === 400 && datos?.excede_tope === true;
   }
 
   private vaciar(): void {
