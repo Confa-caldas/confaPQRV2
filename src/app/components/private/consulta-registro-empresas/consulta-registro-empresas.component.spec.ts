@@ -32,7 +32,11 @@ describe('ConsultaRegistroEmpresasComponent', () => {
     estado_confirmacion: 'CONFIRMADO',
     fecha_confirmacion: '2026-11-21 10:15:00.000',
   };
-  const anterior: RegistroEmpresa = { ...pendiente, nit: '900000003', estado_confirmacion: 'CONFIRMADO_ANTERIOR' };
+  const anterior: RegistroEmpresa = {
+    ...pendiente,
+    nit: '900000003',
+    estado_confirmacion: 'CONFIRMADO_ANTERIOR',
+  };
   const sinAdmin: RegistroEmpresa = {
     ...pendiente,
     nit: '900000004',
@@ -40,8 +44,17 @@ describe('ConsultaRegistroEmpresasComponent', () => {
     fecha_creacion_administrador: null,
   };
 
-  function respuesta(registros: RegistroEmpresa[], total = registros.length, code = 200, message = 'Ok') {
-    return of({ code, message, data: code === 200 ? { total, pagina: 1, tamano_pagina: 20, registros } : null } as any);
+  function respuesta(
+    registros: RegistroEmpresa[],
+    total = registros.length,
+    code = 200,
+    message = 'Ok'
+  ) {
+    return of({
+      code,
+      message,
+      data: code === 200 ? { total, pagina: 1, tamano_pagina: 20, registros } : null,
+    } as any);
   }
 
   function buscar(tipo: string, valor: string): void {
@@ -113,7 +126,9 @@ describe('ConsultaRegistroEmpresasComponent', () => {
 
   describe('resultados', () => {
     it('muestra los textos de cada estado y de las fechas (RQ-04, RQ-05, RQ-06, RQ-08)', () => {
-      servicio.consultarRegistroEmpresas.and.returnValue(respuesta([pendiente, confirmado, anterior, sinAdmin]));
+      servicio.consultarRegistroEmpresas.and.returnValue(
+        respuesta([pendiente, confirmado, anterior, sinAdmin])
+      );
       buscar('RAZON_SOCIAL', 'ejemplo');
 
       const filas = Array.from(fixture.nativeElement.querySelectorAll('tbody tr')) as HTMLElement[];
@@ -123,7 +138,9 @@ describe('ConsultaRegistroEmpresasComponent', () => {
       expect(filas[0].textContent).toContain('20/11/2026 09:30');
       expect(filas[1].textContent).toContain('Confirmado');
       expect(filas[1].textContent).toContain('21/11/2026 10:15');
-      expect(filas[2].textContent).toContain('Confirmado (registro anterior a la confirmación por correo)');
+      expect(filas[2].textContent).toContain(
+        'Confirmado (registro anterior a la confirmación por correo)'
+      );
       expect(filas[2].textContent).toContain('No aplica');
       expect(filas[3].textContent).toContain('Sin administrador registrado');
     });
@@ -154,10 +171,15 @@ describe('ConsultaRegistroEmpresasComponent', () => {
   describe('errores del back', () => {
     it('con code 403 muestra el mensaje y no deja resultados (RQ-10)', () => {
       buscar('NIT', '900000001');
-      servicio.consultarRegistroEmpresas.and.returnValue(respuesta([], 0, 403, 'No tiene permiso para esta consulta'));
+      servicio.consultarRegistroEmpresas.and.returnValue(
+        respuesta([], 0, 403, 'No tiene permiso para esta consulta')
+      );
       buscar('NIT', '900000001');
       expect(mensajes.add).toHaveBeenCalledWith(
-        jasmine.objectContaining({ severity: 'error', detail: 'No tiene permiso para esta consulta' })
+        jasmine.objectContaining({
+          severity: 'error',
+          detail: 'No tiene permiso para esta consulta',
+        })
       );
       expect(componente.registros).toEqual([]);
     });

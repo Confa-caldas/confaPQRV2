@@ -1,5 +1,11 @@
 import { Component } from '@angular/core';
-import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, ValidatorFn } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  FormGroup,
+  ValidationErrors,
+  ValidatorFn,
+} from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { Users } from '../../../services/users.service';
 import { BodyResponse } from '../../../models/shared/body-response.inteface';
@@ -29,12 +35,16 @@ function validarValor(tipo: TipoFiltroRegistro, valor: string): string {
     }
     case 'RAZON_SOCIAL': {
       const largo = valor.split(/\s+/).filter(Boolean).join(' ').length;
-      return largo >= 3 && largo <= 100 ? '' : 'Escriba entre 3 y 100 caracteres de la razón social';
+      return largo >= 3 && largo <= 100
+        ? ''
+        : 'Escriba entre 3 y 100 caracteres de la razón social';
     }
     case 'CORREO':
       return valor.length <= 255 && REGEX_CORREO.test(valor) ? '' : 'Escriba un correo válido';
     case 'DOCUMENTO':
-      return /^\d{4,15}$/.test(digitos(valor)) ? '' : 'El documento debe tener solo dígitos (entre 4 y 15)';
+      return /^\d{4,15}$/.test(digitos(valor))
+        ? ''
+        : 'El documento debe tener solo dígitos (entre 4 y 15)';
     default:
       return 'Seleccione un tipo de búsqueda';
   }

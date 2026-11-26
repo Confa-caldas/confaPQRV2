@@ -21,7 +21,11 @@ describe('Users · consultarRegistroEmpresas', () => {
   afterEach(() => http.verify());
 
   it('hace POST a consulta-registro-empresas/buscar con el filtro tal cual', () => {
-    const filtro: ConsultaRegistroEmpresasFiltro = { tipo_filtro: 'NIT', valor: '900000001', pagina: 2 };
+    const filtro: ConsultaRegistroEmpresasFiltro = {
+      tipo_filtro: 'NIT',
+      valor: '900000001',
+      pagina: 2,
+    };
     let respuesta: unknown;
 
     servicio.consultarRegistroEmpresas(filtro).subscribe(r => (respuesta = r));
@@ -30,7 +34,11 @@ describe('Users · consultarRegistroEmpresas', () => {
     expect(peticion.request.method).toBe('POST');
     expect(peticion.request.body).toEqual(filtro);
 
-    const cuerpo = { code: 200, message: 'Ok', data: { total: 0, pagina: 2, tamano_pagina: 20, registros: [] } };
+    const cuerpo = {
+      code: 200,
+      message: 'Ok',
+      data: { total: 0, pagina: 2, tamano_pagina: 20, registros: [] },
+    };
     peticion.flush(cuerpo);
     expect(respuesta).toEqual(cuerpo);
   });

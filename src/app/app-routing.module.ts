@@ -527,9 +527,9 @@ const routes: Routes = [
     canActivate: [sessionGuard],
     component: LayoutComponent,
     loadChildren: () =>
-      import('./components/private/consulta-registro-empresas/consulta-registro-empresas.module').then(
-        m => m.ConsultaRegistroEmpresasModule
-      ),
+      import(
+        './components/private/consulta-registro-empresas/consulta-registro-empresas.module'
+      ).then(m => m.ConsultaRegistroEmpresasModule),
   },
   {
     path: RoutesApp.AFILIATION_ACCOUNT_TYPE,
