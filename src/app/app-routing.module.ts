@@ -521,6 +521,17 @@ const routes: Routes = [
       ),
   },
   {
+    // Consulta de solo lectura del registro de empresas (soporte). El menú lo da Zion y
+    // la autorización real la hace el back por perfil (docs/sdd/consulta-registro-empresas).
+    path: RoutesApp.CONSULTA_REGISTRO_EMPRESAS,
+    canActivate: [sessionGuard],
+    component: LayoutComponent,
+    loadChildren: () =>
+      import('./components/private/consulta-registro-empresas/consulta-registro-empresas.module').then(
+        m => m.ConsultaRegistroEmpresasModule
+      ),
+  },
+  {
     path: RoutesApp.AFILIATION_ACCOUNT_TYPE,
     canActivate: [sessionGuard],
     component: LayoutComponent,

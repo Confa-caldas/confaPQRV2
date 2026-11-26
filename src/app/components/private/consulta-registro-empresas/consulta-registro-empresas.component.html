@@ -1,0 +1,77 @@
+<div class="row mb-2">
+  <div class="col-12">
+    <div class="title-page">Consulta del registro de empresas</div>
+    <p class="subtitulo">Solo consulta: esta opción no permite modificar datos.</p>
+  </div>
+</div>
+
+<form [formGroup]="formulario" class="row align-items-end mb-3" (ngSubmit)="buscar()">
+  <div class="col-3">
+    <label for="tipo_filtro">Buscar por</label>
+    <p-dropdown
+      inputId="tipo_filtro"
+      formControlName="tipo_filtro"
+      [options]="tiposFiltro"
+      optionLabel="label"
+      optionValue="value"
+      styleClass="w-100"></p-dropdown>
+  </div>
+  <div class="col-5">
+    <label for="valor">Valor</label>
+    <input id="valor" type="text" formControlName="valor" pInputText class="w-100" autocomplete="off" />
+  </div>
+  <div class="col-4 d-flex gap-2">
+    <p-button type="submit" label="Buscar" [loading]="buscando"></p-button>
+    <p-button type="button" label="Limpiar" severity="secondary" [disabled]="buscando" (click)="limpiar()"></p-button>
+  </div>
+  <div class="col-12">
+    <label class="invalid">{{ mensajeValidacion }}</label>
+  </div>
+</form>
+
+<div class="row mt-auto">
+  <div class="col-12">
+    <p-table
+      [value]="registros"
+      [lazy]="true"
+      [paginator]="total > tamanoPagina"
+      [rows]="tamanoPagina"
+      [first]="primero"
+      [totalRecords]="total"
+      [loading]="buscando"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="{first} a {last} de {totalRecords}"
+      (onLazyLoad)="cargarPagina($event)"
+      [tableStyle]="{ 'min-width': '50rem' }">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>Razón social</th>
+          <th>NIT</th>
+          <th>Correo del administrador</th>
+          <th>Estado</th>
+          <th>Fecha de creación</th>
+          <th>Fecha de confirmación</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-registro>
+        <tr>
+          <td>{{ registro.razon_social }}</td>
+          <td>{{ registro.nit }}</td>
+          <td>{{ registro.correo_administrador || 'Sin administrador registrado' }}</td>
+          <td>{{ textoEstado(registro) }}</td>
+          <td>{{ formatearFecha(registro.fecha_creacion_administrador) }}</td>
+          <td>{{ textoFechaConfirmacion(registro) }}</td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="6" class="text-center">
+            {{ buscado ? mensajeSinResultados || 'No hay registros para mostrar.' : 'Use el buscador para consultar una empresa.' }}
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>
+
+<p-toast></p-toast>
