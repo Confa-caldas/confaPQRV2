@@ -4,6 +4,7 @@ import { LoginComponent } from './components/public/login/login.component';
 import { LayoutComponent } from './components/private/layout/layout.component';
 import { RoutesApp } from './enums/routes.enum';
 import { sessionGuard } from './guards/session.guard';
+import { menuGuard } from './guards/menu.guard';
 import { LayoutRequestComponent } from './components/private/layout-request/layout-request.component';
 
 const routes: Routes = [
@@ -523,8 +524,9 @@ const routes: Routes = [
   {
     // Consulta de solo lectura del registro de empresas (soporte). El menú lo da Zion y
     // la autorización real la hace el back por perfil (docs/sdd/consulta-registro-empresas).
+    // menuGuard: solo entra quien tiene la opción en su menú (experiencia de uso, no seguridad).
     path: RoutesApp.CONSULTA_REGISTRO_EMPRESAS,
-    canActivate: [sessionGuard],
+    canActivate: [sessionGuard, menuGuard],
     component: LayoutComponent,
     loadChildren: () =>
       import(
