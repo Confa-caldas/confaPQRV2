@@ -168,6 +168,10 @@ import {
   UpdateUserEmailResult,
 } from '../models/users.interface';
 import { MD5 } from 'crypto-js';
+import {
+  ConsultaRegistroEmpresasFiltro,
+  ConsultaRegistroEmpresasResultado,
+} from '../models/consulta-registro-empresa.interface';
 @Injectable({
   providedIn: 'root',
 })
@@ -2232,6 +2236,16 @@ export class Users {
   updateUserEmail(payload: UpdateUserEmailPayload) {
     return this.http.put<BodyResponse<UpdateUserEmailResult>>(
       `${environment.API_PUBLIC}${EndPointRoute.USER_MANAGEMENT_UPDATE_EMAIL}`,
+      payload
+    );
+  }
+
+  /** Consulta de solo lectura del registro de empresas para soporte (autorizada en el back por perfil). */
+  consultarRegistroEmpresas(
+    payload: ConsultaRegistroEmpresasFiltro
+  ): Observable<BodyResponse<ConsultaRegistroEmpresasResultado>> {
+    return this.http.post<BodyResponse<ConsultaRegistroEmpresasResultado>>(
+      `${environment.API_PUBLIC}${EndPointRoute.CONSULTA_REGISTRO_EMPRESAS_BUSCAR}`,
       payload
     );
   }
