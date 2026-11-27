@@ -25,6 +25,7 @@ describe('Users · consultarRegistroEmpresas', () => {
       tipo_filtro: 'NIT',
       valor: '900000001',
       pagina: 2,
+      tamano_pagina: 20,
     };
     let respuesta: unknown;
 

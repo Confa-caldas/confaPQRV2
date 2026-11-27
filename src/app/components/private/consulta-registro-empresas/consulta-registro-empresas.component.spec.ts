@@ -53,7 +53,7 @@ describe('ConsultaRegistroEmpresasComponent', () => {
     return of({
       code,
       message,
-      data: code === 200 ? { total, pagina: 1, tamano_pagina: 20, registros } : null,
+      data: code === 200 ? { total, pagina: 1, tamano_pagina: 10, registros } : null,
     } as any);
   }
 
@@ -113,12 +113,13 @@ describe('ConsultaRegistroEmpresasComponent', () => {
       ['DOCUMENTO', '1.000.000.001', '1.000.000.001'],
     ];
     validos.forEach(([tipo, valor, enviado]) => {
-      it(`busca con ${tipo} válido y envía la página 1`, () => {
+      it(`busca con ${tipo} válido y envía la página 1 de 10 filas`, () => {
         buscar(tipo, valor);
         expect(servicio.consultarRegistroEmpresas).toHaveBeenCalledOnceWith({
           tipo_filtro: tipo as any,
           valor: enviado,
           pagina: 1,
+          tamano_pagina: 10,
         });
       });
     });
@@ -215,40 +216,70 @@ describe('ConsultaRegistroEmpresasComponent', () => {
     });
   });
 
-  describe('paginación en el servidor (RQ-11)', () => {
+  describe('paginación en el servidor, como el resto del gestor (RQ-11)', () => {
+    it('muestra el paginador de la app con el selector 10, 20 y 30 cuando hay resultados', () => {
+      servicio.consultarRegistroEmpresas.and.returnValue(respuesta([pendiente], 45));
+      buscar('RAZON_SOCIAL', 'ejemplo');
+      expect(componente.opcionesFilas).toEqual([10, 20, 30]);
+      expect(componente.filas).toBe(10);
+      expect(fixture.nativeElement.querySelector('p-paginator')).not.toBeNull();
+    });
+
+    it('sin resultados no muestra el paginador', () => {
+      servicio.consultarRegistroEmpresas.and.returnValue(respuesta([], 0));
+      buscar('NIT', '900000099');
+      expect(fixture.nativeElement.querySelector('p-paginator')).toBeNull();
+    });
+
     it('al cambiar de página consulta con el filtro de la última búsqueda', () => {
       servicio.consultarRegistroEmpresas.and.returnValue(respuesta([pendiente], 45));
       buscar('RAZON_SOCIAL', 'ejemplo');
       componente.formulario.setValue({ tipo_filtro: 'NIT', valor: '123' }); // editar sin buscar no cambia la consulta
 
-      componente.cargarPagina({ first: 20, rows: 20 });
+      componente.cambiarPagina({ first: 10, rows: 10, page: 1 });
 
       expect(servicio.consultarRegistroEmpresas.calls.mostRecent().args[0]).toEqual({
         tipo_filtro: 'RAZON_SOCIAL',
         valor: 'ejemplo',
         pagina: 2,
+        tamano_pagina: 10,
       });
     });
 
-    it('ignora la carga de página si todavía no se ha buscado', () => {
-      componente.cargarPagina({ first: 0, rows: 20 });
+    it('al cambiar el número de filas consulta con ese tamaño', () => {
+      servicio.consultarRegistroEmpresas.and.returnValue(respuesta([pendiente], 45));
+      buscar('RAZON_SOCIAL', 'ejemplo');
+
+      componente.cambiarPagina({ first: 0, rows: 30, page: 0 });
+
+      const enviado = servicio.consultarRegistroEmpresas.calls.mostRecent().args[0];
+      expect(enviado.pagina).toBe(1);
+      expect(enviado.tamano_pagina).toBe(30);
+    });
+
+    it('ignora el cambio de página si todavía no se ha buscado', () => {
+      componente.cambiarPagina({ first: 10, rows: 10, page: 1 });
       expect(servicio.consultarRegistroEmpresas).not.toHaveBeenCalled();
     });
 
-    it('una búsqueda nueva vuelve a la página 1', () => {
+    it('una búsqueda nueva vuelve a la página 1 y conserva las filas elegidas', () => {
       servicio.consultarRegistroEmpresas.and.returnValue(respuesta([pendiente], 45));
       buscar('RAZON_SOCIAL', 'ejemplo');
-      componente.cargarPagina({ first: 40, rows: 20 });
+      componente.cambiarPagina({ first: 40, rows: 20, page: 2 });
       buscar('RAZON_SOCIAL', 'ejemplo');
-      expect(servicio.consultarRegistroEmpresas.calls.mostRecent().args[0].pagina).toBe(1);
+      const enviado = servicio.consultarRegistroEmpresas.calls.mostRecent().args[0];
+      expect(enviado.pagina).toBe(1);
+      expect(enviado.tamano_pagina).toBe(20);
       expect(componente.primero).toBe(0);
     });
   });
 
-  it('limpiar borra el filtro y los resultados', () => {
+  it('limpiar borra el filtro y los resultados y vuelve a 10 filas', () => {
     buscar('NIT', '900000001');
+    componente.cambiarPagina({ first: 0, rows: 30, page: 0 });
     componente.limpiar();
     expect(componente.registros).toEqual([]);
     expect(componente.formulario.value.valor).toBe('');
+    expect(componente.filas).toBe(10);
   });
 });

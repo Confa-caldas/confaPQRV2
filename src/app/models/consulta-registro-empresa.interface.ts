@@ -10,6 +10,8 @@ export interface ConsultaRegistroEmpresasFiltro {
   tipo_filtro: TipoFiltroRegistro;
   valor: string;
   pagina: number;
+  /** Filas por página: 10, 20 o 30 (las opciones del selector de las tablas del gestor). */
+  tamano_pagina: number;
 }
 
 export interface RegistroEmpresa {

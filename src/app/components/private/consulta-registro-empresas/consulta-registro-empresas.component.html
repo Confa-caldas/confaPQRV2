@@ -42,18 +42,7 @@
 
 <div class="row mt-auto">
   <div class="col-12">
-    <p-table
-      [value]="registros"
-      [lazy]="true"
-      [paginator]="total > tamanoPagina"
-      [rows]="tamanoPagina"
-      [first]="primero"
-      [totalRecords]="total"
-      [loading]="buscando"
-      [showCurrentPageReport]="true"
-      currentPageReportTemplate="{first} a {last} de {totalRecords}"
-      (onLazyLoad)="cargarPagina($event)"
-      [tableStyle]="{ 'min-width': '50rem' }">
+    <p-table [value]="registros" [loading]="buscando" [tableStyle]="{ 'min-width': '50rem' }">
       <ng-template pTemplate="header">
         <tr>
           <th>Razón social</th>
@@ -86,6 +75,13 @@
         </tr>
       </ng-template>
     </p-table>
+    <p-paginator
+      *ngIf="total > 0"
+      (onPageChange)="cambiarPagina($event)"
+      [first]="primero"
+      [rows]="filas"
+      [totalRecords]="total"
+      [rowsPerPageOptions]="opcionesFilas"></p-paginator>
   </div>
 </div>
 

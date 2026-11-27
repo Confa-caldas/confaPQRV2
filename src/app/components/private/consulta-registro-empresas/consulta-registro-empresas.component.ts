@@ -7,6 +7,7 @@ import {
   ValidatorFn,
 } from '@angular/forms';
 import { MessageService } from 'primeng/api';
+import { PaginatorState } from 'primeng/paginator';
 import { Users } from '../../../services/users.service';
 import { BodyResponse } from '../../../models/shared/body-response.inteface';
 import {
@@ -22,7 +23,9 @@ import {
  * Documentos: docs/sdd/consulta-registro-empresas/.
  */
 
-const TAMANO_PAGINA = 20;
+/** Igual que las demás tablas del gestor: 10 filas por defecto y selector [10, 20, 30]. */
+const FILAS_POR_DEFECTO = 10;
+const OPCIONES_FILAS = [10, 20, 30];
 const REGEX_CORREO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 /** Mismas reglas que valida el back (design §9), para avisar antes de consultar. */
@@ -63,7 +66,7 @@ const validadorFiltro: ValidatorFn = (grupo: AbstractControl): ValidationErrors 
   styleUrl: './consulta-registro-empresas.component.scss',
 })
 export class ConsultaRegistroEmpresasComponent {
-  readonly tamanoPagina = TAMANO_PAGINA;
+  readonly opcionesFilas = OPCIONES_FILAS;
   readonly tiposFiltro: { label: string; value: TipoFiltroRegistro }[] = [
     { label: 'NIT de la empresa', value: 'NIT' },
     { label: 'Razón social', value: 'RAZON_SOCIAL' },
@@ -75,12 +78,13 @@ export class ConsultaRegistroEmpresasComponent {
   registros: RegistroEmpresa[] = [];
   total = 0;
   primero = 0;
+  filas = FILAS_POR_DEFECTO;
   buscando = false;
   buscado = false;
   mensajeSinResultados = '';
 
   /** Filtro de la última búsqueda: la paginación lo reutiliza aunque el formulario cambie. */
-  private ultimoFiltro?: Omit<ConsultaRegistroEmpresasFiltro, 'pagina'>;
+  private ultimoFiltro?: Omit<ConsultaRegistroEmpresasFiltro, 'pagina' | 'tamano_pagina'>;
 
   constructor(
     private formBuilder: FormBuilder,
@@ -110,18 +114,14 @@ export class ConsultaRegistroEmpresasComponent {
     this.consultar(1);
   }
 
-  /** Evento onLazyLoad de p-table: { first, rows }. */
-  cargarPagina(evento: { first?: number | null; rows?: number | null }): void {
+  /** Evento onPageChange de p-paginator (mismo patrón que las demás tablas del gestor). */
+  cambiarPagina(evento: PaginatorState): void {
     if (!this.ultimoFiltro) {
       return;
     }
-    const filas = evento.rows || TAMANO_PAGINA;
-    const primero = evento.first || 0;
-    if (primero === this.primero && this.buscado) {
-      return;
-    }
-    this.primero = primero;
-    this.consultar(Math.floor(primero / filas) + 1);
+    this.primero = evento.first || 0;
+    this.filas = evento.rows || FILAS_POR_DEFECTO;
+    this.consultar(Math.floor(this.primero / this.filas) + 1);
   }
 
   limpiar(): void {
@@ -130,6 +130,7 @@ export class ConsultaRegistroEmpresasComponent {
     this.registros = [];
     this.total = 0;
     this.primero = 0;
+    this.filas = FILAS_POR_DEFECTO;
     this.buscado = false;
     this.mensajeSinResultados = '';
   }
@@ -165,43 +166,45 @@ export class ConsultaRegistroEmpresasComponent {
       return;
     }
     this.buscando = true;
-    this.usuarios.consultarRegistroEmpresas({ ...this.ultimoFiltro, pagina }).subscribe({
-      next: (respuesta: BodyResponse<ConsultaRegistroEmpresasResultado>) => {
-        this.buscando = false;
-        this.buscado = true;
-        if (respuesta.code === 200 && respuesta.data) {
-          this.registros = respuesta.data.registros || [];
-          this.total = respuesta.data.total || 0;
-          this.mensajeSinResultados = this.registros.length ? '' : respuesta.message;
-        } else if (this.excedeTope(respuesta)) {
-          // No es un error: la búsqueda es demasiado amplia (protege los correos, RN-07).
-          this.vaciar();
-          this.mensajeSinResultados = respuesta.message;
-          this.mensajes.add({
-            severity: 'warn',
-            summary: 'Afine la búsqueda',
-            detail: respuesta.message,
-          });
-        } else {
+    this.usuarios
+      .consultarRegistroEmpresas({ ...this.ultimoFiltro, pagina, tamano_pagina: this.filas })
+      .subscribe({
+        next: (respuesta: BodyResponse<ConsultaRegistroEmpresasResultado>) => {
+          this.buscando = false;
+          this.buscado = true;
+          if (respuesta.code === 200 && respuesta.data) {
+            this.registros = respuesta.data.registros || [];
+            this.total = respuesta.data.total || 0;
+            this.mensajeSinResultados = this.registros.length ? '' : respuesta.message;
+          } else if (this.excedeTope(respuesta)) {
+            // No es un error: la búsqueda es demasiado amplia (protege los correos, RN-07).
+            this.vaciar();
+            this.mensajeSinResultados = respuesta.message;
+            this.mensajes.add({
+              severity: 'warn',
+              summary: 'Afine la búsqueda',
+              detail: respuesta.message,
+            });
+          } else {
+            this.vaciar();
+            this.mensajes.add({
+              severity: 'error',
+              summary: 'No se pudo consultar',
+              detail: respuesta.message || 'Operación fallida',
+            });
+          }
+        },
+        error: () => {
+          this.buscando = false;
+          this.buscado = true;
           this.vaciar();
           this.mensajes.add({
             severity: 'error',
-            summary: 'No se pudo consultar',
-            detail: respuesta.message || 'Operación fallida',
+            summary: 'Error',
+            detail: 'No se pudo conectar con el servicio. Intente nuevamente.',
           });
-        }
-      },
-      error: () => {
-        this.buscando = false;
-        this.buscado = true;
-        this.vaciar();
-        this.mensajes.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'No se pudo conectar con el servicio. Intente nuevamente.',
-        });
-      },
-    });
+        },
+      });
   }
 
   private excedeTope(respuesta: BodyResponse<unknown>): boolean {
