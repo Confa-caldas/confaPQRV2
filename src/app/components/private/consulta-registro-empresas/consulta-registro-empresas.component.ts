@@ -8,6 +8,7 @@ import {
 } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { PaginatorState } from 'primeng/paginator';
+import { Subscription } from 'rxjs';
 import { Users } from '../../../services/users.service';
 import { BodyResponse } from '../../../models/shared/body-response.inteface';
 import {
@@ -18,7 +19,7 @@ import {
 } from '../../../models/consulta-registro-empresa.interface';
 
 /**
- * Consulta de SOLO LECTURA del registro de empresas para soporte (punto 5, A&S 28-oct-2026).
+ * Consulta de SOLO LECTURA del registro de empresas para soporte.
  * La autorización la hace el back por perfil; esta pantalla no decide permisos (design D-2).
  * Documentos: docs/sdd/consulta-registro-empresas/.
  */
@@ -85,6 +86,8 @@ export class ConsultaRegistroEmpresasComponent {
 
   /** Filtro de la última búsqueda: la paginación lo reutiliza aunque el formulario cambie. */
   private ultimoFiltro?: Omit<ConsultaRegistroEmpresasFiltro, 'pagina' | 'tamano_pagina'>;
+  /** Consulta en curso: se cancela si llega otra, para que una respuesta vieja no pise a la nueva. */
+  private consultaEnCurso?: Subscription;
 
   constructor(
     private formBuilder: FormBuilder,
@@ -125,6 +128,8 @@ export class ConsultaRegistroEmpresasComponent {
   }
 
   limpiar(): void {
+    this.consultaEnCurso?.unsubscribe();
+    this.buscando = false;
     this.formulario.reset({ tipo_filtro: 'NIT', valor: '' });
     this.ultimoFiltro = undefined;
     this.registros = [];
@@ -165,8 +170,9 @@ export class ConsultaRegistroEmpresasComponent {
     if (!this.ultimoFiltro) {
       return;
     }
+    this.consultaEnCurso?.unsubscribe();
     this.buscando = true;
-    this.usuarios
+    this.consultaEnCurso = this.usuarios
       .consultarRegistroEmpresas({ ...this.ultimoFiltro, pagina, tamano_pagina: this.filas })
       .subscribe({
         next: (respuesta: BodyResponse<ConsultaRegistroEmpresasResultado>) => {

@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { RouterTestingModule } from '@angular/router/testing';
 import { MessageService } from 'primeng/api';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { Users } from '../../../services/users.service';
 import { ConsultaRegistroEmpresasModule } from './consulta-registro-empresas.module';
 import { ConsultaRegistroEmpresasComponent } from './consulta-registro-empresas.component';
@@ -187,7 +187,7 @@ describe('ConsultaRegistroEmpresasComponent', () => {
 
     it('el tope se muestra como aviso (no error) y también en la tabla (RQ-11)', () => {
       const tope =
-        'Hay más de 100 empresas con ese criterio. Escriba más letras de la razón social o busque por NIT, correo o documento.';
+        'Hay más de 100 resultados con ese criterio. Escriba más letras de la razón social o busque por NIT, correo o documento.';
       servicio.consultarRegistroEmpresas.and.returnValue(
         of({ code: 400, message: tope, data: { excede_tope: true, tope: 100 } } as any)
       );
@@ -260,6 +260,47 @@ describe('ConsultaRegistroEmpresasComponent', () => {
     it('ignora el cambio de página si todavía no se ha buscado', () => {
       componente.cambiarPagina({ first: 10, rows: 10, page: 1 });
       expect(servicio.consultarRegistroEmpresas).not.toHaveBeenCalled();
+    });
+
+    it('si llegan respuestas fuera de orden, solo cuenta la última petición (T026)', () => {
+      const pagina2 = new Subject<any>();
+      const pagina3 = new Subject<any>();
+      servicio.consultarRegistroEmpresas.and.returnValue(respuesta([pendiente], 45));
+      buscar('RAZON_SOCIAL', 'ejemplo');
+
+      servicio.consultarRegistroEmpresas.and.returnValues(pagina2, pagina3);
+      componente.cambiarPagina({ first: 10, rows: 10, page: 1 });
+      componente.cambiarPagina({ first: 20, rows: 10, page: 2 });
+
+      pagina3.next({
+        code: 200,
+        message: 'Ok',
+        data: { total: 45, pagina: 3, tamano_pagina: 10, registros: [confirmado] },
+      });
+      pagina2.next({
+        code: 200,
+        message: 'Ok',
+        data: { total: 45, pagina: 2, tamano_pagina: 10, registros: [anterior] },
+      });
+
+      expect(componente.registros).toEqual([confirmado]);
+      expect(componente.primero).toBe(20);
+    });
+
+    it('limpiar cancela una consulta que todavía no ha respondido', () => {
+      const pendienteDeRespuesta = new Subject<any>();
+      servicio.consultarRegistroEmpresas.and.returnValue(pendienteDeRespuesta);
+      buscar('RAZON_SOCIAL', 'ejemplo');
+      componente.limpiar();
+
+      pendienteDeRespuesta.next({
+        code: 200,
+        message: 'Ok',
+        data: { total: 1, pagina: 1, tamano_pagina: 10, registros: [pendiente] },
+      });
+
+      expect(componente.registros).toEqual([]);
+      expect(componente.buscando).toBeFalse();
     });
 
     it('una búsqueda nueva vuelve a la página 1 y conserva las filas elegidas', () => {
