@@ -70,6 +70,8 @@ export enum RoutesApp {
   PAYMENT_METHOD_REQUEST_DETAILS = 'payment-method-request-details',
   /** User management (afiliación empresa): search by NIT/document and edit user email. */
   USER_MANAGEMENT = 'user-management',
+  /** Consulta de solo lectura del registro de empresas (soporte). */
+  CONSULTA_REGISTRO_EMPRESAS = 'consulta-registro-empresas',
 }
 export enum EndPointRoute {
   USERS_LIST = 'db/users',
@@ -373,4 +375,6 @@ export enum EndPointRoute {
   USER_MANAGEMENT_SEARCH = 'gestion-usuarios/buscar',
   /** User management: update email (backend keeps an audit history). */
   USER_MANAGEMENT_UPDATE_EMAIL = 'gestion-usuarios/actualizar-correo',
+  /** Consulta de solo lectura del registro de empresas (soporte). */
+  CONSULTA_REGISTRO_EMPRESAS_BUSCAR = 'consulta-registro-empresas/buscar',
 }
