@@ -26,6 +26,7 @@ import { PaginatorState } from 'primeng/paginator';
 import { SessionStorageItems } from '../../../enums/session-storage-items.enum';
 import { firstValueFrom, lastValueFrom, throwError } from 'rxjs';
 import { retryWhen, delay, take, catchError, tap } from 'rxjs/operators';
+import { etiquetaTipoLlaveBreb } from '../../../shared/utils/medio-pago-breb';
 
 @Component({
   selector: 'app-payment-method-request-details',
@@ -37,6 +38,11 @@ export class PaymentMethodRequestDetailsComponent implements OnInit {
 
   requestDetails?: PaymentMethodRequestDetails;
   request_id: number = 0;
+
+  /** Nombre del tipo de llave Bre-B de la solicitud; "—" si no viene (RQ-16). */
+  get tipoLlaveBrebDetalle(): string {
+    return etiquetaTipoLlaveBreb(this.requestDetails?.key_type);
+  }
 
   requestHistoric: RequestHistoricPaymentMethodRequest[] = [];
 

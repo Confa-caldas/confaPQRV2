@@ -83,6 +83,21 @@ import {
 import { validadorSoloLetrasNombresApellido } from '../../../shared/validators/nombres-apellidos.validators';
 import { validatorNumeroCuentaSecuencia } from '../../../shared/validators/numero-cuenta.validators';
 import {
+  TIPOS_LLAVE_BREB,
+  crearValidatorLlaveBreb,
+  mensajeLlaveBrebInvalida,
+} from '../../../shared/validators/llave-breb.validators';
+import {
+  TIPO_CUENTA_BREB,
+  cambiosAlCambiarEntidad,
+  cambiosAlCambiarMedioPago,
+  cambiosAlCambiarTipoLlave,
+  esEntidadBreb,
+  esLlaveBrebSoloLectura,
+  requiereConfirmacionLlaveBreb,
+  tipoLlaveBrebParaGuardar,
+} from '../../../shared/utils/medio-pago-breb';
+import {
   cuentaParentescoExclusivoEnLista,
   existeBeneficiarioDuplicadoPorDocumentoEnLista,
   hayHijastrosEnLista,
@@ -484,6 +499,7 @@ export class CreateAfiliationInternalComponent implements OnInit {
       tipo_cuenta: [null as number | null],
       numero_cuenta: [''],
       confirmacion_cuenta: [''],
+      tipo_llave_breb: [''],
       llave_breb: [''],
       confirmar_llave_breb: [''],
       },
@@ -503,10 +519,40 @@ export class CreateAfiliationInternalComponent implements OnInit {
 
     this.solicitudMedioPagoForm.get('id_entidad')?.valueChanges.subscribe(id => {
       this.actualizarTiposCuentaPorEntidad(id as number | null, null);
+      // Bre-B (RQ-15): sin número de cuenta; al salir de Bre-B se limpia la llave.
+      const esBreb = this.esBrebSeleccionadoMedioPago;
+      this.solicitudMedioPagoForm.patchValue(
+        cambiosAlCambiarEntidad(this.entidadMedioPagoEraBreb, esBreb),
+        { emitEvent: false }
+      );
+      this.entidadMedioPagoEraBreb = esBreb;
       this.aplicarValidadoresMedioPagoSegunEstado();
     });
-    this.solicitudMedioPagoForm.get('medio_pago')?.valueChanges.subscribe(() => {
+    this.solicitudMedioPagoForm.get('medio_pago')?.valueChanges.subscribe(medio => {
+      // Bre-B: al dejar Transferencia, la llave se limpia.
+      this.solicitudMedioPagoForm.patchValue(
+        cambiosAlCambiarMedioPago((medio ?? '').toString(), this.esBrebSeleccionadoMedioPago),
+        { emitEvent: false }
+      );
       this.aplicarValidadoresMedioPagoSegunEstado();
+    });
+    // Bre-B (RQ-06): con identificación la llave es el documento del trabajador; con otro tipo se limpia.
+    this.solicitudMedioPagoForm.get('tipo_llave_breb')?.valueChanges.subscribe(tipo => {
+      this.solicitudMedioPagoForm.patchValue(
+        cambiosAlCambiarTipoLlave((tipo ?? '').toString(), this.documentoTitularLlaveBreb),
+        { emitEvent: false }
+      );
+      this.aplicarValidadoresMedioPagoSegunEstado();
+    });
+    // Bre-B: si cambia el documento del trabajador, la llave por identificación se actualiza.
+    this.solicitudPersonalForm.get('numero_documento')?.valueChanges.subscribe(() => {
+      if (this.llaveBrebSoloLectura) {
+        this.solicitudMedioPagoForm.patchValue(
+          cambiosAlCambiarTipoLlave(this.tipoLlaveBrebSeleccionado, this.documentoTitularLlaveBreb),
+          { emitEvent: false }
+        );
+        this.aplicarValidadoresMedioPagoSegunEstado();
+      }
     });
     this.solicitudMedioPagoForm.valueChanges.subscribe(() => {
       this.aplicarValidadoresMedioPagoSegunEstado();
@@ -1434,6 +1480,7 @@ export class CreateAfiliationInternalComponent implements OnInit {
         confirmacion_cuenta: '',
         llave_breb: '',
         confirmar_llave_breb: '',
+        tipo_llave_breb: '',
       },
       { emitEvent: false }
     );
@@ -2067,8 +2114,9 @@ export class CreateAfiliationInternalComponent implements OnInit {
       this.messageService.add({
         severity: 'warn',
         summary: 'Medio de pago',
-        detail:
-          'Con transferencia debe completar entidad bancaria, número de cuenta y confirmación (y tipo de cuenta si aplica).',
+        detail: this.requiereLlaveBrebMedioPago
+          ? 'Con Bre-B debe seleccionar el tipo de llave e ingresar una llave válida (y su confirmación, si aplica).'
+          : 'Con transferencia debe completar entidad bancaria, número de cuenta y confirmación (y tipo de cuenta si aplica).',
       });
       return;
     }
@@ -3702,6 +3750,56 @@ export class CreateAfiliationInternalComponent implements OnInit {
     return this.entidadesMedioPagoRef.find(e => Number(e.idEntidad) === Number(id));
   }
 
+  /** Opciones del selector "Tipo de llave" (Bre-B). */
+  readonly tiposLlaveBreb = TIPOS_LLAVE_BREB;
+
+  /** Tipo de cuenta fijo que se muestra con Bre-B (RQ-04). */
+  readonly tipoCuentaBreb = TIPO_CUENTA_BREB;
+
+  /** Si la entidad anterior era Bre-B (para limpiar la llave al cambiar a otra entidad). */
+  private entidadMedioPagoEraBreb = false;
+
+  /** Indica si la entidad seleccionada en medio de pago es Bre-B. */
+  get esBrebSeleccionadoMedioPago(): boolean {
+    return esEntidadBreb(this.entidadSeleccionadaMedioPago);
+  }
+
+  /** Bre-B con Transferencia y campos visibles: se piden tipo de llave y llave en vez de cuenta. */
+  get requiereLlaveBrebMedioPago(): boolean {
+    return this.requiereDatosBancariosMedioPago() && this.esBrebSeleccionadoMedioPago;
+  }
+
+  /** Tipo de llave Bre-B seleccionado. */
+  get tipoLlaveBrebSeleccionado(): string {
+    return (this.solicitudMedioPagoForm?.get('tipo_llave_breb')?.value ?? '').toString().trim();
+  }
+
+  /** La llave por identificación es de solo lectura (RQ-06). */
+  get llaveBrebSoloLectura(): boolean {
+    return esLlaveBrebSoloLectura(this.tipoLlaveBrebSeleccionado);
+  }
+
+  /** Se pide confirmación de la llave salvo con identificación (D-6). */
+  get requiereConfirmacionLlaveBreb(): boolean {
+    return requiereConfirmacionLlaveBreb(this.tipoLlaveBrebSeleccionado);
+  }
+
+  /** Mensaje de formato inválido según el tipo de llave. */
+  get mensajeLlaveBrebInvalida(): string {
+    return mensajeLlaveBrebInvalida(this.tipoLlaveBrebSeleccionado);
+  }
+
+  /** Titular de la llave en la afiliación interna: el trabajador que se afilia (RN-05). */
+  private get documentoTitularLlaveBreb(): string {
+    return (this.solicitudPersonalForm?.getRawValue()?.numero_documento ?? '').toString().trim();
+  }
+
+  /** Validador de formato de la llave según el tipo vigente. */
+  private readonly validatorLlaveBreb = crearValidatorLlaveBreb(
+    () => this.tipoLlaveBrebSeleccionado,
+    () => this.documentoTitularLlaveBreb
+  );
+
   get debeMostrarTipoCuentaMedioPago(): boolean {
     const ent = this.entidadSeleccionadaMedioPago;
     if (!ent) {
@@ -3769,6 +3867,28 @@ export class CreateAfiliationInternalComponent implements OnInit {
 
     this.solicitudMedioPagoForm.get('llave_breb')?.setValidators([]);
     this.solicitudMedioPagoForm.get('confirmar_llave_breb')?.setValidators([]);
+    this.solicitudMedioPagoForm.get('tipo_llave_breb')?.setValidators([]);
+
+    // Bre-B (RQ-15): sin número ni tipo de cuenta; tipo de llave y llave obligatorios con su formato.
+    if (esTransferencia && this.esBrebSeleccionadoMedioPago) {
+      this.solicitudMedioPagoForm.get('numero_cuenta')?.setValidators([]);
+      this.solicitudMedioPagoForm.get('confirmacion_cuenta')?.setValidators([]);
+      this.solicitudMedioPagoForm.get('tipo_cuenta')?.setValidators([]);
+      this.solicitudMedioPagoForm.get('tipo_llave_breb')?.setValidators([Validators.required]);
+      this.solicitudMedioPagoForm
+        .get('llave_breb')
+        ?.setValidators([Validators.required, this.validatorLlaveBreb]);
+      this.solicitudMedioPagoForm
+        .get('confirmar_llave_breb')
+        ?.setValidators(this.requiereConfirmacionLlaveBreb ? [Validators.required] : []);
+    }
+    this.solicitudMedioPagoForm
+      .get('tipo_llave_breb')
+      ?.updateValueAndValidity({ emitEvent: false });
+    this.solicitudMedioPagoForm.get('llave_breb')?.updateValueAndValidity({ emitEvent: false });
+    this.solicitudMedioPagoForm
+      .get('confirmar_llave_breb')
+      ?.updateValueAndValidity({ emitEvent: false });
 
     this.solicitudMedioPagoForm.get('id_entidad')?.updateValueAndValidity({ emitEvent: false });
     this.solicitudMedioPagoForm.get('tipo_cuenta')?.updateValueAndValidity({ emitEvent: false });
@@ -4137,6 +4257,7 @@ export class CreateAfiliationInternalComponent implements OnInit {
           confirmacion_cuenta: '',
           llave_breb: '',
           confirmar_llave_breb: '',
+          tipo_llave_breb: '',
         },
         { emitEvent: false }
       );
@@ -4156,6 +4277,7 @@ export class CreateAfiliationInternalComponent implements OnInit {
           confirmacion_cuenta: '',
           llave_breb: '',
           confirmar_llave_breb: '',
+          tipo_llave_breb: '',
         },
         { emitEvent: false }
       );
@@ -4179,11 +4301,15 @@ export class CreateAfiliationInternalComponent implements OnInit {
         tipo_cuenta: idTipo != null && !Number.isNaN(idTipo) ? idTipo : null,
         numero_cuenta: mp.numeroCuenta != null ? String(mp.numeroCuenta) : '',
         confirmacion_cuenta: mp.confirmacionCuenta != null ? String(mp.confirmacionCuenta) : '',
-        llave_breb: '',
-        confirmar_llave_breb: '',
+        // Bre-B: el WS devuelve la llave y su tipo (hoy siempre null: aún no hay de dónde precargarlos).
+        llave_breb: (mp.llaveBreb ?? '').toString().trim(),
+        confirmar_llave_breb: (mp.llaveBreb ?? '').toString().trim(),
+        tipo_llave_breb: (mp.tipoLlaveBreb ?? '').toString().trim(),
       },
       { emitEvent: false }
     );
+    // Bre-B sugerido por el WS (D-5): queda seleccionado por nombre en resolverIdEntidadDesdeMedioPago.
+    this.entidadMedioPagoEraBreb = this.esBrebSeleccionadoMedioPago;
 
     this.actualizarTiposCuentaPorEntidad(idBanco, idTipo != null && !Number.isNaN(idTipo) ? idTipo : null);
     this.aplicarValidadoresMedioPagoSegunEstado();
@@ -5332,6 +5458,11 @@ export class CreateAfiliationInternalComponent implements OnInit {
       tipoCuenta: this.resolverCodigoTipoCuentaMedioPago(),
       numeroCuenta: (medioPago.numero_cuenta ?? '').toString().trim() || undefined,
       llaveBreb: (medioPago.llave_breb ?? '').toString().trim() || undefined,
+      tipoLlaveBreb: tipoLlaveBrebParaGuardar(
+        medioPago.medio_pago,
+        this.esBrebSeleccionadoMedioPago,
+        medioPago.tipo_llave_breb
+      ),
     };
 
     const trabajadorConGenesys = this.fusionarCamposGenesysTrabajadorGuardar(

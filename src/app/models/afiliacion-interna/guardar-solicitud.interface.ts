@@ -25,6 +25,8 @@ export interface TrabajadorGuardarSolicitudInterna {
   tipoCuenta?: string;
   numeroCuenta?: string;
   llaveBreb?: string;
+  /** Tipo de llave Bre-B (IDENTIFICACION, CELULAR, CORREO, ALFANUMERICO); solo con la entidad Bre-B. */
+  tipoLlaveBreb?: string;
   cabezaHogar?: string;
   ocupacion?: string;
   cargoOficioDesempenado?: string;
