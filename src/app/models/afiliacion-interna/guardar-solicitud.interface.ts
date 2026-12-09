@@ -23,8 +23,10 @@ export interface TrabajadorGuardarSolicitudInterna {
   medioPago?: string;
   idEntidadBancaria?: number;
   tipoCuenta?: string;
+  /** Número de cuenta, o la llave cuando tipoCuenta = 'BRE-B'. */
   numeroCuenta?: string;
-  llaveBreb?: string;
+  /** Tipo de llave Bre-B; obligatorio cuando la entidad es Bre-B. */
+  tipoLlaveBreb?: string;
   cabezaHogar?: string;
   ocupacion?: string;
   cargoOficioDesempenado?: string;

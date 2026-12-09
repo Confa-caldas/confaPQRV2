@@ -1485,7 +1485,7 @@
                       Seleccione el tipo de cuenta.
                     </span>
                   </div>
-                  <div class="cai-form-field" *ngIf="requiereDatosBancariosMedioPago()">
+                  <div class="cai-form-field" *ngIf="requiereDatosBancariosMedioPago() && !esBreBSeleccionado">
                     <label class="cai-form-label" for="caiMpNum">
                       Número de cuenta o billetera *
                     </label>
@@ -1509,7 +1509,7 @@
                       El número de cuenta ingresado no es válido. Por favor verifique e intente nuevamente.
                     </span>
                   </div>
-                  <div class="cai-form-field" *ngIf="requiereDatosBancariosMedioPago()">
+                  <div class="cai-form-field" *ngIf="requiereDatosBancariosMedioPago() && !esBreBSeleccionado">
                     <label class="cai-form-label" for="caiMpNumC">
                       Confirmar número de cuenta o billetera *
                     </label>
@@ -1538,31 +1538,63 @@
                       El número de cuenta y la confirmación no coinciden.
                     </span>
                   </div>
-                  <div class="cai-form-field" *ngIf="requiereDatosBancariosMedioPago()">
-                    <label class="cai-form-label" for="caiMpBreB">Llave Bre-B asociada a la cuenta (Opcional)</label>
-                    <input
-                      id="caiMpBreB"
-                      pInputText
-                      type="text"
-                      formControlName="llave_breb"
-                      maxlength="100"
-                      class="cai-input-plain cai-input-plain--full"
-                      placeholder="Ingrese la llave Bre-B asociada a la cuenta" />
+                  <!-- Bre-B: tipo de llave + llave (+ confirmación salvo identificación) -->
+                  <div class="cai-form-field" *ngIf="requiereDatosBancariosMedioPago() && esBreBSeleccionado">
+                    <label class="cai-form-label" for="caiMpTipoLlave">Tipo de llave *</label>
+                    <p-dropdown
+                      inputId="caiMpTipoLlave"
+                      formControlName="tipo_llave_breb"
+                      [options]="tiposLlaveBreB"
+                      optionLabel="label"
+                      optionValue="value"
+                      placeholder="Seleccione"
+                      appendTo="body"
+                      [style]="{ width: '100%' }"
+                      styleClass="cai-form-control cai-solicitud-dropdown"></p-dropdown>
+                    <span class="cai-form-field__error" *ngIf="fMedioPago['tipo_llave_breb']?.invalid && fMedioPago['tipo_llave_breb']?.touched">
+                      Seleccione el tipo de llave.
+                    </span>
                   </div>
-                  <div class="cai-form-field" *ngIf="requiereDatosBancariosMedioPago()">
-                    <label class="cai-form-label" for="caiMpBreBC">Confirmar Llave Bre-B asociada a la cuenta (Opcional)</label>
+                  <div class="cai-form-field" *ngIf="requiereDatosBancariosMedioPago() && esBreBSeleccionado && tipoLlaveBreBSeleccionado">
+                    <label class="cai-form-label" for="caiMpLlave">Llave *</label>
                     <input
-                      id="caiMpBreBC"
+                      id="caiMpLlave"
                       pInputText
                       type="text"
-                      formControlName="confirmar_llave_breb"
-                      appSinCopiarPegar
-                      maxlength="100"
+                      formControlName="llave"
+                      [attr.maxlength]="opcionTipoLlaveBreBSeleccionado?.maxlength"
+                      [attr.inputmode]="opcionTipoLlaveBreBSeleccionado?.inputmode"
                       class="cai-input-plain cai-input-plain--full"
-                      placeholder="Confirme la llave Bre-B asociada a la cuenta"
+                      [placeholder]="opcionTipoLlaveBreBSeleccionado?.placeholder ?? ''"
                       autocomplete="off" />
-                    <span class="cai-form-field__error" *ngIf="solicitudMedioPagoForm.hasError('confirmacionLlaveBreB') && solicitudMedioPagoForm.touched">
-                      Si ingresa la llave Bre-B, debe confirmarla y que coincida.
+                    <p class="cai-field-hint" *ngIf="tipoLlaveBreBSeleccionado === 'IDENTIFICACION'">
+                      Se usa el número de documento del trabajador.
+                    </p>
+                    <span class="cai-form-field__error" *ngIf="fMedioPago['llave']?.errors?.['required'] && fMedioPago['llave']?.touched">
+                      La llave es obligatoria.
+                    </span>
+                    <span class="cai-form-field__error" *ngIf="mensajeErrorFormatoLlave && fMedioPago['llave']?.touched">
+                      {{ mensajeErrorFormatoLlave }}
+                    </span>
+                  </div>
+                  <div class="cai-form-field" *ngIf="requiereDatosBancariosMedioPago() && esBreBSeleccionado && requiereConfirmarLlaveBreB">
+                    <label class="cai-form-label" for="caiMpLlaveC">Confirmar llave *</label>
+                    <input
+                      id="caiMpLlaveC"
+                      pInputText
+                      type="text"
+                      formControlName="confirmar_llave"
+                      appSinCopiarPegar
+                      [attr.maxlength]="opcionTipoLlaveBreBSeleccionado?.maxlength"
+                      [attr.inputmode]="opcionTipoLlaveBreBSeleccionado?.inputmode"
+                      class="cai-input-plain cai-input-plain--full"
+                      placeholder="Confirme la llave"
+                      autocomplete="off" />
+                    <span class="cai-form-field__error" *ngIf="fMedioPago['confirmar_llave']?.errors?.['required'] && fMedioPago['confirmar_llave']?.touched">
+                      Confirme la llave.
+                    </span>
+                    <span class="cai-form-field__error" *ngIf="solicitudMedioPagoForm.hasError('confirmacionLlaveBreB') && fMedioPago['confirmar_llave']?.touched">
+                      La llave y la confirmación no coinciden.
                     </span>
                   </div>
                 </div>

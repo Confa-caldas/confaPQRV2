@@ -83,6 +83,19 @@ import {
 import { validadorSoloLetrasNombresApellido } from '../../../shared/validators/nombres-apellidos.validators';
 import { validatorNumeroCuentaSecuencia } from '../../../shared/validators/numero-cuenta.validators';
 import {
+  TIPOS_LLAVE_BREB,
+  TIPO_CUENTA_BREB,
+  OpcionTipoLlaveBreB,
+  TipoLlaveBreB,
+  crearValidadorConfirmacionLlaveBreB,
+  esEntidadBreB,
+  mensajeErrorFormatoLlaveBreB,
+  normalizarLlaveBreB,
+  opcionTipoLlaveBreB,
+  tipoLlaveBreBDesdeTexto,
+  validadorLlaveBreB,
+} from '../../../shared/validators/llave-breb.validators';
+import {
   cuentaParentescoExclusivoEnLista,
   existeBeneficiarioDuplicadoPorDocumentoEnLista,
   hayHijastrosEnLista,
@@ -192,18 +205,12 @@ function validarConfirmacionNumeroCuentaMedioPago(control: AbstractControl): Val
   return null;
 }
 
-function validarConfirmacionLlaveBreBMedioPago(control: AbstractControl): ValidationErrors | null {
-  const g = control as FormGroup;
-  const llave = (g.get('llave_breb')?.value ?? '').toString().trim();
-  const conf = (g.get('confirmar_llave_breb')?.value ?? '').toString().trim();
-  if (!llave) {
-    return null;
-  }
-  if (conf !== llave) {
-    return { confirmacionLlaveBreB: true };
-  }
-  return null;
-}
+/** Validador de grupo: la confirmación de la llave Bre-B debe coincidir con la llave. */
+const validarConfirmacionLlaveBreBMedioPago = crearValidadorConfirmacionLlaveBreB({
+  tipoLlave: 'tipo_llave_breb',
+  llave: 'llave',
+  confirmarLlave: 'confirmar_llave',
+});
 
 @Component({
   selector: 'app-create-afiliation-internal',
@@ -484,8 +491,9 @@ export class CreateAfiliationInternalComponent implements OnInit {
       tipo_cuenta: [null as number | null],
       numero_cuenta: [''],
       confirmacion_cuenta: [''],
-      llave_breb: [''],
-      confirmar_llave_breb: [''],
+      tipo_llave_breb: [null as TipoLlaveBreB | null],
+      llave: [''],
+      confirmar_llave: [''],
       },
       {
         validators: [validarConfirmacionNumeroCuentaMedioPago, validarConfirmacionLlaveBreBMedioPago],
@@ -503,6 +511,19 @@ export class CreateAfiliationInternalComponent implements OnInit {
 
     this.solicitudMedioPagoForm.get('id_entidad')?.valueChanges.subscribe(id => {
       this.actualizarTiposCuentaPorEntidad(id as number | null, null);
+      this.limpiarLlaveBreB(true);
+      if (this.esBreBSeleccionado) {
+        // Con Bre-B no hay número de cuenta: se limpia para que una confirmación oculta no bloquee el formulario.
+        this.solicitudMedioPagoForm.patchValue(
+          { numero_cuenta: '', confirmacion_cuenta: '' },
+          { emitEvent: false }
+        );
+      }
+      this.aplicarValidadoresMedioPagoSegunEstado();
+    });
+    this.solicitudMedioPagoForm.get('tipo_llave_breb')?.valueChanges.subscribe(() => {
+      this.limpiarLlaveBreB(false);
+      this.aplicarEstadoCampoLlaveBreB();
       this.aplicarValidadoresMedioPagoSegunEstado();
     });
     this.solicitudMedioPagoForm.get('medio_pago')?.valueChanges.subscribe(() => {
@@ -1432,8 +1453,9 @@ export class CreateAfiliationInternalComponent implements OnInit {
         tipo_cuenta: null,
         numero_cuenta: '',
         confirmacion_cuenta: '',
-        llave_breb: '',
-        confirmar_llave_breb: '',
+        tipo_llave_breb: null,
+        llave: '',
+        confirmar_llave: '',
       },
       { emitEvent: false }
     );
@@ -2067,8 +2089,10 @@ export class CreateAfiliationInternalComponent implements OnInit {
       this.messageService.add({
         severity: 'warn',
         summary: 'Medio de pago',
-        detail:
-          'Con transferencia debe completar entidad bancaria, número de cuenta y confirmación (y tipo de cuenta si aplica).',
+        detail: this.esBreBSeleccionado
+          ? 'Con Bre-B debe seleccionar el tipo de llave e ingresar una llave válida' +
+            (this.requiereConfirmarLlaveBreB ? ' y su confirmación.' : '.')
+          : 'Con transferencia debe completar entidad bancaria, número de cuenta y confirmación (y tipo de cuenta si aplica).',
       });
       return;
     }
@@ -3702,9 +3726,66 @@ export class CreateAfiliationInternalComponent implements OnInit {
     return this.entidadesMedioPagoRef.find(e => Number(e.idEntidad) === Number(id));
   }
 
+  /** Opciones del select "Tipo de llave" de Bre-B. */
+  get tiposLlaveBreB(): OpcionTipoLlaveBreB[] {
+    return TIPOS_LLAVE_BREB;
+  }
+
+  /** True si la entidad seleccionada es Bre-B (por codigoEntidad = 'BREB'). */
+  get esBreBSeleccionado(): boolean {
+    return esEntidadBreB({ codigo: this.entidadSeleccionadaMedioPago?.codigoEntidad });
+  }
+
+  get tipoLlaveBreBSeleccionado(): TipoLlaveBreB | null {
+    return tipoLlaveBreBDesdeTexto(this.solicitudMedioPagoForm.get('tipo_llave_breb')?.value);
+  }
+
+  get opcionTipoLlaveBreBSeleccionado(): OpcionTipoLlaveBreB | undefined {
+    return opcionTipoLlaveBreB(this.tipoLlaveBreBSeleccionado);
+  }
+
+  /** La llave de tipo identificación no se confirma: se precarga con el documento y no se edita. */
+  get requiereConfirmarLlaveBreB(): boolean {
+    const tipo = this.tipoLlaveBreBSeleccionado;
+    return tipo != null && tipo !== 'IDENTIFICACION';
+  }
+
+  get mensajeErrorFormatoLlave(): string | null {
+    return mensajeErrorFormatoLlaveBreB(this.solicitudMedioPagoForm.get('llave')?.errors);
+  }
+
+  private numeroDocumentoTrabajadorParaLlave(): string {
+    return (this.solicitudPersonalForm?.getRawValue()?.numero_documento ?? '').toString().trim();
+  }
+
+  /** Limpia la llave y su confirmación; con `incluirTipo` también el tipo de llave. */
+  private limpiarLlaveBreB(incluirTipo: boolean): void {
+    const valores: Record<string, unknown> = { llave: '', confirmar_llave: '' };
+    if (incluirTipo) {
+      valores['tipo_llave_breb'] = null;
+    }
+    this.solicitudMedioPagoForm.patchValue(valores, { emitEvent: false });
+    this.solicitudMedioPagoForm.get('llave')?.enable({ emitEvent: false });
+  }
+
+  /** Con llave de tipo identificación, la llave es el documento del trabajador y no se edita. */
+  private aplicarEstadoCampoLlaveBreB(): void {
+    const llave = this.solicitudMedioPagoForm.get('llave');
+    if (!llave) {
+      return;
+    }
+    if (this.esBreBSeleccionado && this.tipoLlaveBreBSeleccionado === 'IDENTIFICACION') {
+      llave.setValue(this.numeroDocumentoTrabajadorParaLlave(), { emitEvent: false });
+      this.solicitudMedioPagoForm.get('confirmar_llave')?.setValue('', { emitEvent: false });
+      llave.disable({ emitEvent: false });
+    } else {
+      llave.enable({ emitEvent: false });
+    }
+  }
+
   get debeMostrarTipoCuentaMedioPago(): boolean {
     const ent = this.entidadSeleccionadaMedioPago;
-    if (!ent) {
+    if (!ent || esEntidadBreB({ codigo: ent.codigoEntidad })) {
       return false;
     }
     if (ent.solicitaTipoCuenta === false) {
@@ -3745,6 +3826,27 @@ export class CreateAfiliationInternalComponent implements OnInit {
 
     this.solicitudMedioPagoForm.get('id_entidad')?.setValidators(validatorsRequeridos);
 
+    if (esTransferencia && this.esBreBSeleccionado) {
+      // Bre-B: no hay tipo ni número de cuenta; se piden tipo de llave, llave y (salvo identificación) su confirmación.
+      const tipoLlave = this.tipoLlaveBreBSeleccionado;
+      this.solicitudMedioPagoForm.get('numero_cuenta')?.setValidators([]);
+      this.solicitudMedioPagoForm.get('confirmacion_cuenta')?.setValidators([]);
+      this.solicitudMedioPagoForm.get('tipo_cuenta')?.setValidators([]);
+      this.solicitudMedioPagoForm.get('tipo_llave_breb')?.setValidators([Validators.required]);
+      this.solicitudMedioPagoForm
+        .get('llave')
+        ?.setValidators([Validators.required, validadorLlaveBreB(tipoLlave)]);
+      this.solicitudMedioPagoForm
+        .get('confirmar_llave')
+        ?.setValidators(this.requiereConfirmarLlaveBreB ? [Validators.required] : []);
+      this.actualizarValidezControlesMedioPago();
+      return;
+    }
+
+    this.solicitudMedioPagoForm.get('tipo_llave_breb')?.setValidators([]);
+    this.solicitudMedioPagoForm.get('llave')?.setValidators([]);
+    this.solicitudMedioPagoForm.get('confirmar_llave')?.setValidators([]);
+
     // Longitud del número de cuenta según el banco + tipo de cuenta seleccionados, y bloqueo de
     // secuencias inválidas (mismo criterio que afiliación web: tabla parametros_entidad_bancaria_cuenta).
     const validatorsNumeroCuenta = esTransferencia
@@ -3767,13 +3869,19 @@ export class CreateAfiliationInternalComponent implements OnInit {
       .get('tipo_cuenta')
       ?.setValidators(requiereTipoCuenta ? [Validators.required] : []);
 
-    this.solicitudMedioPagoForm.get('llave_breb')?.setValidators([]);
-    this.solicitudMedioPagoForm.get('confirmar_llave_breb')?.setValidators([]);
+    this.actualizarValidezControlesMedioPago();
+  }
 
-    this.solicitudMedioPagoForm.get('id_entidad')?.updateValueAndValidity({ emitEvent: false });
-    this.solicitudMedioPagoForm.get('tipo_cuenta')?.updateValueAndValidity({ emitEvent: false });
-    this.solicitudMedioPagoForm.get('numero_cuenta')?.updateValueAndValidity({ emitEvent: false });
-    this.solicitudMedioPagoForm.get('confirmacion_cuenta')?.updateValueAndValidity({ emitEvent: false });
+  private actualizarValidezControlesMedioPago(): void {
+    [
+      'id_entidad',
+      'tipo_cuenta',
+      'numero_cuenta',
+      'confirmacion_cuenta',
+      'tipo_llave_breb',
+      'llave',
+      'confirmar_llave',
+    ].forEach(nombre => this.solicitudMedioPagoForm.get(nombre)?.updateValueAndValidity({ emitEvent: false }));
     this.solicitudMedioPagoForm.updateValueAndValidity({ emitEvent: false });
   }
 
@@ -4135,8 +4243,9 @@ export class CreateAfiliationInternalComponent implements OnInit {
           tipo_cuenta: null,
           numero_cuenta: '',
           confirmacion_cuenta: '',
-          llave_breb: '',
-          confirmar_llave_breb: '',
+          tipo_llave_breb: null,
+          llave: '',
+          confirmar_llave: '',
         },
         { emitEvent: false }
       );
@@ -4154,8 +4263,9 @@ export class CreateAfiliationInternalComponent implements OnInit {
           tipo_cuenta: null,
           numero_cuenta: '',
           confirmacion_cuenta: '',
-          llave_breb: '',
-          confirmar_llave_breb: '',
+          tipo_llave_breb: null,
+          llave: '',
+          confirmar_llave: '',
         },
         { emitEvent: false }
       );
@@ -4172,20 +4282,35 @@ export class CreateAfiliationInternalComponent implements OnInit {
     const idTipo =
       mp.tipoCuenta != null && String(mp.tipoCuenta).trim() !== '' ? Number(mp.tipoCuenta) : null;
 
+    const entidadPrecargada = this.entidadesMedioPagoRef.find(e => Number(e.idEntidad) === Number(idBanco));
+    const esBreBPrecargado = idBanco != null && esEntidadBreB({ codigo: entidadPrecargada?.codigoEntidad });
+    // Con Bre-B el WS envía la llave en numeroCuenta y el tipo en tipoLlaveBreb (null si es Bre-B por defecto).
+    const tipoLlavePrecargado = esBreBPrecargado ? tipoLlaveBreBDesdeTexto(mp.tipoLlaveBreb) : null;
+    const llavePrecargada =
+      esBreBPrecargado && tipoLlavePrecargado
+        ? normalizarLlaveBreB(tipoLlavePrecargado, mp.numeroCuenta)
+        : '';
+
     this.solicitudMedioPagoForm.patchValue(
       {
         medio_pago: medioNormalizado || medioRaw,
         id_entidad: idBanco,
-        tipo_cuenta: idTipo != null && !Number.isNaN(idTipo) ? idTipo : null,
-        numero_cuenta: mp.numeroCuenta != null ? String(mp.numeroCuenta) : '',
-        confirmacion_cuenta: mp.confirmacionCuenta != null ? String(mp.confirmacionCuenta) : '',
-        llave_breb: '',
-        confirmar_llave_breb: '',
+        tipo_cuenta: !esBreBPrecargado && idTipo != null && !Number.isNaN(idTipo) ? idTipo : null,
+        numero_cuenta: !esBreBPrecargado && mp.numeroCuenta != null ? String(mp.numeroCuenta) : '',
+        confirmacion_cuenta:
+          !esBreBPrecargado && mp.confirmacionCuenta != null ? String(mp.confirmacionCuenta) : '',
+        tipo_llave_breb: tipoLlavePrecargado,
+        llave: llavePrecargada,
+        confirmar_llave: llavePrecargada,
       },
       { emitEvent: false }
     );
 
-    this.actualizarTiposCuentaPorEntidad(idBanco, idTipo != null && !Number.isNaN(idTipo) ? idTipo : null);
+    this.actualizarTiposCuentaPorEntidad(
+      idBanco,
+      !esBreBPrecargado && idTipo != null && !Number.isNaN(idTipo) ? idTipo : null
+    );
+    this.aplicarEstadoCampoLlaveBreB();
     this.aplicarValidadoresMedioPagoSegunEstado();
   }
 
@@ -5302,6 +5427,14 @@ export class CreateAfiliationInternalComponent implements OnInit {
 
     const idEntidad = medioPago.id_entidad != null ? Number(medioPago.id_entidad) : undefined;
 
+    // Bre-B: tipoCuenta = 'BRE-B', numeroCuenta = la llave (el documento si es identificación) y tipoLlaveBreb.
+    const esBreB = this.requiereDatosBancariosMedioPago() && this.esBreBSeleccionado;
+    const tipoLlave = esBreB ? this.tipoLlaveBreBSeleccionado : null;
+    const llaveBreB =
+      tipoLlave === 'IDENTIFICACION'
+        ? (personal.numero_documento ?? '').toString().trim()
+        : normalizarLlaveBreB(tipoLlave, medioPago.llave);
+
     const trabajador: TrabajadorGuardarSolicitudInterna = {
       tipoDocumento: (personal.tipo_documento ?? '').toString().trim(),
       numeroDocumento: (personal.numero_documento ?? '').toString().trim(),
@@ -5329,9 +5462,11 @@ export class CreateAfiliationInternalComponent implements OnInit {
       requierePermisoLaboral: this.requierePermisoLaboral,
       medioPago: this.normalizarMedioPagoParaGuardar(medioPago.medio_pago),
       idEntidadBancaria: idEntidad != null && !Number.isNaN(idEntidad) ? idEntidad : undefined,
-      tipoCuenta: this.resolverCodigoTipoCuentaMedioPago(),
-      numeroCuenta: (medioPago.numero_cuenta ?? '').toString().trim() || undefined,
-      llaveBreb: (medioPago.llave_breb ?? '').toString().trim() || undefined,
+      tipoCuenta: esBreB ? TIPO_CUENTA_BREB : this.resolverCodigoTipoCuentaMedioPago(),
+      numeroCuenta: esBreB
+        ? llaveBreB || undefined
+        : (medioPago.numero_cuenta ?? '').toString().trim() || undefined,
+      tipoLlaveBreb: tipoLlave ?? undefined,
     };
 
     const trabajadorConGenesys = this.fusionarCamposGenesysTrabajadorGuardar(

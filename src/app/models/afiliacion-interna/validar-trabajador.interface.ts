@@ -114,6 +114,8 @@ export interface EntidadDisponibleAfiliacionInterna {
   idEntidad?: number | null;
   nombreEntidad?: string | null;
   tipoEntidad?: string | null;
+  /** Código de la entidad; 'BREB' identifica a Bre-B. */
+  codigoEntidad?: string | null;
   solicitaTipoCuenta?: boolean;
   tiposCuenta?: TipoCuentaEntidadAfiliacionInterna[] | null;
   [key: string]: unknown;
@@ -128,6 +130,8 @@ export interface MedioPagoAfiliacionInterna {
   tipoCuenta?: number | string | null;
   numeroCuenta?: string | null;
   confirmacionCuenta?: string | null;
+  /** Tipo de llave Bre-B (IDENTIFICACION, CELULAR, CORREO, ALFANUMERICO) cuando la entidad es Bre-B; null si no se ha elegido. */
+  tipoLlaveBreb?: string | null;
   tipoIdentificacionTitular?: string | null;
   numeroIdentificacionTitular?: string | null;
   titularCuenta?: string | null;
