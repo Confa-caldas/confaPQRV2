@@ -25,6 +25,7 @@ import {
 } from '../models/afiliacion-interna/agregar-beneficiario-trabajador-activo.interface';
 import { WsTokenAfiliacionInternaResponse } from '../models/afiliacion-interna/ws-token.interface';
 import { environment } from '../../environments/environment';
+import { RespuestaValidacionLlaveBreb } from '../shared/utils/validacion-llave-breb';
 
 /** Cuerpo enviado a la Lambda orquestadora (validar empresa antes de identificar trabajador). */
 export interface ValidarEmpresaRequestBody {
@@ -159,6 +160,20 @@ export class AfiliacionInternaService {
     );
   }
 
+  /**
+   * Valida en línea la llave Bre-B del trabajador (spec bre-b-medio-pago, F4, RQ-15 y RQ-17).
+   * Directo al WS con el token de afiliación interna; el WS reenvía a la Lambda.
+   */
+  validarLlaveBrebEnWs(body: {
+    idEmpresa: number;
+    tipoLlave: string;
+    llave: string;
+    tipoDocumento: string;
+    numeroDocumento: string;
+  }): Observable<RespuestaValidacionLlaveBreb> {
+    return this.postDirectoWs(body.idEmpresa, 'breb/validar-llave', body, false);
+  }
+
   /** @deprecated Radicación vía Lambda; usar guardarSolicitudEnWs / guardarSolicitudMultipartEnWs. */
   guardarSolicitud(
     body: GuardarSolicitudRequestInterna
@@ -213,7 +228,8 @@ export class AfiliacionInternaService {
             (error.status === 0
               ? 'No se pudo conectar con el servicio de afiliación.'
               : `Error ${error.status}: ${error.statusText}`);
-          return throwError(() => ({ message: String(mensaje) }));
+          // `status` permite distinguir un rechazo (400) de un servicio no disponible (Bre-B F4).
+          return throwError(() => ({ message: String(mensaje), status: error.status }));
         }
         return throwError(() => error);
       })

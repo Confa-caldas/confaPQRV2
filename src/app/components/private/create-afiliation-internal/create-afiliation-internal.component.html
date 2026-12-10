@@ -1524,12 +1524,32 @@
                         [readonly]="llaveBrebSoloLectura"
                         class="cai-input-plain cai-input-plain--full"
                         placeholder="Ingrese la llave Bre-B"
-                        autocomplete="off" />
+                        autocomplete="off"
+                        (blur)="validarLlaveBrebEnLinea()" />
                       <span class="cai-form-field__error" *ngIf="fMedioPago['llave_breb']?.errors?.['required'] && fMedioPago['llave_breb']?.touched">
                         La llave es obligatoria.
                       </span>
                       <span class="cai-form-field__error" *ngIf="fMedioPago['llave_breb']?.errors?.['llaveBrebInvalida'] && fMedioPago['llave_breb']?.touched">
                         {{ mensajeLlaveBrebInvalida }}
+                      </span>
+                      <!-- F4 (design §13): estado de la validación en línea; los mensajes son fijos (RN-11). -->
+                      <span
+                        id="caiMpEstadoLlave"
+                        role="status"
+                        aria-live="polite"
+                        *ngIf="fMedioPago['llave_breb']?.valid"
+                        [class.cai-form-field__error]="estadoValidacionLlaveBreb !== 'VALIDADA' && estadoValidacionLlaveBreb !== 'SIN_VALIDAR' && estadoValidacionLlaveBreb !== 'VALIDANDO'"
+                        [style.color]="estadoValidacionLlaveBreb === 'VALIDADA' ? '#198754' : null">
+                        <i *ngIf="estadoValidacionLlaveBreb === 'VALIDANDO'" class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+                        <i *ngIf="estadoValidacionLlaveBreb === 'VALIDADA'" class="pi pi-check" aria-hidden="true"></i>
+                        {{ validacionLlaveBrebVigente.mensaje }}
+                        <button
+                          *ngIf="estadoValidacionLlaveBreb === 'NO_DISPONIBLE'"
+                          type="button"
+                          class="p-button p-button-link p-button-sm"
+                          (click)="validarLlaveBrebEnLinea()">
+                          Reintentar
+                        </button>
                       </span>
                     </div>
                     <div class="cai-form-field" *ngIf="requiereConfirmacionLlaveBreb">
@@ -1543,7 +1563,8 @@
                         maxlength="100"
                         class="cai-input-plain cai-input-plain--full"
                         placeholder="Confirme la llave Bre-B"
-                        autocomplete="off" />
+                        autocomplete="off"
+                        (blur)="validarLlaveBrebEnLinea()" />
                       <span
                         class="cai-form-field__error"
                         *ngIf="(fMedioPago['confirmar_llave_breb']?.invalid && fMedioPago['confirmar_llave_breb']?.touched) || (solicitudMedioPagoForm.hasError('confirmacionLlaveBreB') && solicitudMedioPagoForm.touched)">

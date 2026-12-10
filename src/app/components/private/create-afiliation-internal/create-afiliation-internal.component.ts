@@ -98,6 +98,21 @@ import {
   tipoLlaveBrebParaGuardar,
 } from '../../../shared/utils/medio-pago-breb';
 import {
+  DatosLlaveBreb,
+  EstadoValidacionLlaveBreb,
+  VALIDACION_LLAVE_BREB_INICIAL,
+  ValidacionLlaveBreb,
+  comprobanteLlaveBrebParaGuardar,
+  debeValidarLlaveBreb,
+  documentoValidableBreb,
+  huellaLlaveBreb,
+  validacionDesdeError,
+  validacionDesdeRespuesta,
+  validacionDocumentoNoSoportado,
+  validacionEnCurso,
+  validacionVigente,
+} from '../../../shared/utils/validacion-llave-breb';
+import {
   cuentaParentescoExclusivoEnLista,
   existeBeneficiarioDuplicadoPorDocumentoEnLista,
   hayHijastrosEnLista,
@@ -543,6 +558,10 @@ export class CreateAfiliationInternalComponent implements OnInit {
         { emitEvent: false }
       );
       this.aplicarValidadoresMedioPagoSegunEstado();
+      // F4 (design §13): con identificación la llave ya está completa; se valida al elegir el tipo.
+      if (this.llaveBrebSoloLectura) {
+        this.validarLlaveBrebEnLinea();
+      }
     });
     // Bre-B: si cambia el documento del trabajador, la llave por identificación se actualiza.
     this.solicitudPersonalForm.get('numero_documento')?.valueChanges.subscribe(() => {
@@ -2120,6 +2139,15 @@ export class CreateAfiliationInternalComponent implements OnInit {
       });
       return;
     }
+    if (this.requiereLlaveBrebMedioPago && !this.comprobanteLlaveBreb) {
+      this.validarLlaveBrebEnLinea();
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Medio de pago',
+        detail: 'Debe validar la llave Bre-B antes de continuar. ' + (this.validacionLlaveBrebVigente.mensaje ?? ''),
+      });
+      return;
+    }
     this.seccionPagoGuardada = true;
     this.aplicarIndiceAcordeon(3);
     this.messageService.add({
@@ -3250,7 +3278,11 @@ export class CreateAfiliationInternalComponent implements OnInit {
     }
     if (this.mostrarFormularioMedioPago && !this.seccionPagoGuardada) {
       faltantes.push('Medio de pago');
-    } else if (this.requiereDatosBancariosMedioPago() && !this.solicitudMedioPagoForm.valid) {
+    } else if (
+      this.requiereDatosBancariosMedioPago() &&
+      (!this.solicitudMedioPagoForm.valid || (this.requiereLlaveBrebMedioPago && !this.comprobanteLlaveBreb))
+    ) {
+      // F4 (RQ-19): con Bre-B, además del formato, la llave debe estar validada en línea.
       faltantes.push('Medio de pago');
     }
     if (this.opcionBeneficiarios == null) {
@@ -3792,6 +3824,83 @@ export class CreateAfiliationInternalComponent implements OnInit {
   /** Titular de la llave en la afiliación interna: el trabajador que se afilia (RN-05). */
   private get documentoTitularLlaveBreb(): string {
     return (this.solicitudPersonalForm?.getRawValue()?.numero_documento ?? '').toString().trim();
+  }
+
+  // ---------- F4: validación en línea de la llave (design §13, RQ-15, RQ-17 a RQ-21, RQ-24) ----------
+
+  /** Último resultado de la validación; solo vale para la misma llave y el mismo titular (RN-12). */
+  private validacionLlaveBreb: ValidacionLlaveBreb = VALIDACION_LLAVE_BREB_INICIAL;
+
+  /** Llave y titular actuales, con los mismos valores que viajan al guardar (el WS los compara). */
+  private get datosLlaveBreb(): DatosLlaveBreb {
+    const personal = this.solicitudPersonalForm?.getRawValue() ?? {};
+    return {
+      tipoLlave: this.tipoLlaveBrebSeleccionado,
+      llave: (this.solicitudMedioPagoForm?.get('llave_breb')?.value ?? '').toString(),
+      tipoDocumento: (personal.tipo_documento ?? '').toString(),
+      numeroDocumento: (personal.numero_documento ?? '').toString(),
+    };
+  }
+
+  /** Estado de la validación para la llave que está en pantalla. */
+  get validacionLlaveBrebVigente(): ValidacionLlaveBreb {
+    return validacionVigente(this.validacionLlaveBreb, this.datosLlaveBreb);
+  }
+
+  get estadoValidacionLlaveBreb(): EstadoValidacionLlaveBreb {
+    return this.validacionLlaveBrebVigente.estado;
+  }
+
+  /** Comprobante para guardar; sin él no se radica con Bre-B (RQ-19). */
+  private get comprobanteLlaveBreb(): string | undefined {
+    return comprobanteLlaveBrebParaGuardar(this.validacionLlaveBreb, this.datosLlaveBreb);
+  }
+
+  /**
+   * Se llama al salir de la llave o de su confirmación (y al elegir identificación). Solo consulta con
+   * formato válido y confirmación correcta (RN-10), y no repite una consulta con resultado vigente.
+   */
+  validarLlaveBrebEnLinea(): void {
+    const idEmpresa = this.idEmpresaAfiliacionInterna;
+    if (!this.requiereLlaveBrebMedioPago || idEmpresa == null) {
+      return;
+    }
+    const datos = this.datosLlaveBreb;
+    const formatoListo =
+      !!this.solicitudMedioPagoForm.get('llave_breb')?.valid &&
+      (!this.requiereConfirmacionLlaveBreb ||
+        (!!this.solicitudMedioPagoForm.get('confirmar_llave_breb')?.valid &&
+          !this.solicitudMedioPagoForm.hasError('confirmacionLlaveBreB')));
+    if (!debeValidarLlaveBreb(this.validacionLlaveBreb, datos, formatoListo)) {
+      return;
+    }
+    const huella = huellaLlaveBreb(datos);
+    if (!documentoValidableBreb(datos.tipoDocumento)) {
+      this.validacionLlaveBreb = validacionDocumentoNoSoportado(huella);
+      return;
+    }
+    this.validacionLlaveBreb = validacionEnCurso(huella);
+    this.afiliacionInterna
+      .validarLlaveBrebEnWs({
+        idEmpresa,
+        tipoLlave: (datos.tipoLlave ?? '').toString().trim(),
+        llave: (datos.llave ?? '').toString().trim(),
+        tipoDocumento: (datos.tipoDocumento ?? '').toString().trim(),
+        numeroDocumento: (datos.numeroDocumento ?? '').toString().trim(),
+      })
+      .subscribe({
+        next: respuesta =>
+          this.registrarValidacionLlaveBreb(huella, validacionDesdeRespuesta(respuesta, huella)),
+        error: (error: { status?: number }) =>
+          this.registrarValidacionLlaveBreb(huella, validacionDesdeError(error?.status, huella)),
+      });
+  }
+
+  /** Solo se registra si la respuesta es de la llave que sigue en pantalla (el usuario pudo cambiarla). */
+  private registrarValidacionLlaveBreb(huella: string, resultado: ValidacionLlaveBreb): void {
+    if (this.validacionLlaveBreb.huella === huella) {
+      this.validacionLlaveBreb = resultado;
+    }
   }
 
   /** Validador de formato de la llave según el tipo vigente. */
@@ -5463,6 +5572,13 @@ export class CreateAfiliationInternalComponent implements OnInit {
         this.esBrebSeleccionadoMedioPago,
         medioPago.tipo_llave_breb
       ),
+      comprobanteLlaveBreb: tipoLlaveBrebParaGuardar(
+        medioPago.medio_pago,
+        this.esBrebSeleccionadoMedioPago,
+        medioPago.tipo_llave_breb
+      )
+        ? this.comprobanteLlaveBreb
+        : undefined,
     };
 
     const trabajadorConGenesys = this.fusionarCamposGenesysTrabajadorGuardar(
