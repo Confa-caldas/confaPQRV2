@@ -29,6 +29,8 @@ export interface ValidacionLlaveBreb {
   mensaje?: string;
   comprobante?: string;
   huella?: string;
+  /** Vencimiento del comprobante (epoch ms), según `venceEn` del WS. */
+  venceEn?: number;
 }
 
 /** Lo que responde el WS en `POST /afiliacion/breb/validar-llave`. */
@@ -40,7 +42,7 @@ export interface RespuestaValidacionLlaveBreb {
   venceEn?: string;
 }
 
-/** Tipos de documento que Asopagos puede validar (RN-13a). */
+/** Tipos de documento que el proveedor de validación puede validar (RN-13a). */
 export const TIPOS_DOCUMENTO_VALIDABLES_BREB = ['CC', 'CE', 'TI', 'RC'];
 
 export const MENSAJES_VALIDACION_LLAVE_BREB: Record<EstadoValidacionLlaveBreb, string> = {
@@ -59,12 +61,24 @@ export const VALIDACION_LLAVE_BREB_INICIAL: ValidacionLlaveBreb = { estado: 'SIN
 
 const texto = (v: unknown): string => (v ?? '').toString().trim();
 
-const crear = (estado: EstadoValidacionLlaveBreb, huella: string, comprobante?: string): ValidacionLlaveBreb => ({
+const crear = (
+  estado: EstadoValidacionLlaveBreb, huella: string, comprobante?: string, venceEn?: number
+): ValidacionLlaveBreb => ({
   estado,
   mensaje: MENSAJES_VALIDACION_LLAVE_BREB[estado],
   huella,
-  ...(comprobante ? { comprobante } : {})
+  ...(comprobante ? { comprobante } : {}),
+  ...(venceEn !== undefined ? { venceEn } : {})
 });
+
+/**
+ * Revisión de código 2026-12-14: el comprobante vence (30 min). Se renueva con este margen antes,
+ * para que no venza entre que el front lo envía y el WS lo verifica. Renovar sale de la caché.
+ */
+export const MARGEN_RENOVAR_COMPROBANTE_MS = 2 * 60 * 1000;
+
+const porVencer = (v: ValidacionLlaveBreb, ahora: number): boolean =>
+  v.estado === 'VALIDADA' && v.venceEn !== undefined && ahora >= v.venceEn - MARGEN_RENOVAR_COMPROBANTE_MS;
 
 /** Huella de la consulta: cambia si cambia el tipo, la llave o el titular. */
 export function huellaLlaveBreb(d: DatosLlaveBreb): string {
@@ -72,17 +86,26 @@ export function huellaLlaveBreb(d: DatosLlaveBreb): string {
     texto(d.numeroDocumento)].join('|');
 }
 
-/** Asopagos solo valida titulares con CC, CE, TI o RC (RQ-24). */
+/** El proveedor de validación solo acepta titulares con CC, CE, TI o RC (RQ-24). */
 export function documentoValidableBreb(tipoDocumento: string | null | undefined): boolean {
   return TIPOS_DOCUMENTO_VALIDABLES_BREB.includes(texto(tipoDocumento).toUpperCase());
 }
 
 /** La validación anterior solo vale para los mismos datos (RN-12). */
-export function validacionVigente(v: ValidacionLlaveBreb | null | undefined, d: DatosLlaveBreb): ValidacionLlaveBreb {
-  if (!v || !v.huella || v.huella !== huellaLlaveBreb(d)) {
+export function validacionVigente(
+  v: ValidacionLlaveBreb | null | undefined, d: DatosLlaveBreb, ahora: number = Date.now()
+): ValidacionLlaveBreb {
+  if (!v || !v.huella || v.huella !== huellaLlaveBreb(d) || porVencer(v, ahora)) {
     return VALIDACION_LLAVE_BREB_INICIAL;
   }
   return v;
+}
+
+/** La llave en pantalla se validó, pero su comprobante venció o está por vencer: hay que renovarlo. */
+export function llaveBrebPorRenovar(
+  v: ValidacionLlaveBreb | null | undefined, d: DatosLlaveBreb, ahora: number = Date.now()
+): boolean {
+  return !!v && !!v.huella && v.huella === huellaLlaveBreb(d) && porVencer(v, ahora);
 }
 
 /**
@@ -92,12 +115,13 @@ export function validacionVigente(v: ValidacionLlaveBreb | null | undefined, d: 
 export function debeValidarLlaveBreb(
   v: ValidacionLlaveBreb | null | undefined,
   d: DatosLlaveBreb,
-  formatoListo: boolean
+  formatoListo: boolean,
+  ahora: number = Date.now()
 ): boolean {
   if (!formatoListo || !texto(d.tipoLlave) || !texto(d.llave) || !texto(d.numeroDocumento)) {
     return false;
   }
-  const vigente = validacionVigente(v, d);
+  const vigente = validacionVigente(v, d, ahora);
   return vigente.estado === 'SIN_VALIDAR' || vigente.estado === 'NO_DISPONIBLE';
 }
 
@@ -123,7 +147,10 @@ export function validacionDesdeRespuesta(
 ): ValidacionLlaveBreb {
   if (r?.valida === true) {
     const comprobante = texto(r.comprobante);
-    return comprobante ? crear('VALIDADA', huella, comprobante) : crear('NO_DISPONIBLE', huella);
+    const vence = Date.parse(texto(r.venceEn));
+    return comprobante
+      ? crear('VALIDADA', huella, comprobante, Number.isNaN(vence) ? undefined : vence)
+      : crear('NO_DISPONIBLE', huella);
   }
   if (r?.valida === false) {
     return crear(ESTADOS_POR_MOTIVO[texto(r.motivo).toUpperCase()] ?? 'NO_DISPONIBLE', huella);
@@ -139,8 +166,32 @@ export function validacionDesdeError(status: number | null | undefined, huella: 
 /** Comprobante que viaja al guardar (`comprobanteLlaveBreb`), solo si la validación sigue vigente. */
 export function comprobanteLlaveBrebParaGuardar(
   v: ValidacionLlaveBreb | null | undefined,
-  d: DatosLlaveBreb
+  d: DatosLlaveBreb,
+  ahora: number = Date.now()
 ): string | undefined {
-  const vigente = validacionVigente(v, d);
+  const vigente = validacionVigente(v, d, ahora);
   return vigente.estado === 'VALIDADA' && vigente.comprobante ? vigente.comprobante : undefined;
+}
+
+/**
+ * Texto del modal cuando se intenta avanzar sin comprobante. Si la llave ya se consultó, se muestra
+ * solo la causa (no "Debe validar…", que confunde cuando la llave ya se validó y no existe).
+ */
+export function mensajeBloqueoLlaveBreb(v: ValidacionLlaveBreb | null | undefined): string {
+  switch (v?.estado) {
+    case 'VALIDANDO':
+      return 'Estamos validando la llave. Espere unos segundos e intente de nuevo.';
+    case 'NO_VALIDA':
+    case 'NO_DISPONIBLE':
+    case 'DOCUMENTO_NO_SOPORTADO':
+    case 'LIMITE_INTENTOS':
+      return MENSAJES_VALIDACION_LLAVE_BREB[v.estado];
+    default:
+      return 'Debe validar la llave Bre-B antes de continuar.';
+  }
+}
+
+/** Mientras la consulta está en curso no se puede avanzar: el botón se deshabilita y dice "Validando…". */
+export function llaveBrebEnValidacion(v: ValidacionLlaveBreb | null | undefined): boolean {
+  return v?.estado === 'VALIDANDO';
 }

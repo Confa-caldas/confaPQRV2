@@ -111,6 +111,9 @@ import {
   validacionDocumentoNoSoportado,
   validacionEnCurso,
   validacionVigente,
+  mensajeBloqueoLlaveBreb,
+  llaveBrebEnValidacion,
+  llaveBrebPorRenovar
 } from '../../../shared/utils/validacion-llave-breb';
 import {
   cuentaParentescoExclusivoEnLista,
@@ -2144,7 +2147,7 @@ export class CreateAfiliationInternalComponent implements OnInit {
       this.messageService.add({
         severity: 'warn',
         summary: 'Medio de pago',
-        detail: 'Debe validar la llave Bre-B antes de continuar. ' + (this.validacionLlaveBrebVigente.mensaje ?? ''),
+        detail: mensajeBloqueoLlaveBreb(this.validacionLlaveBrebVigente),
       });
       return;
     }
@@ -2170,6 +2173,18 @@ export class CreateAfiliationInternalComponent implements OnInit {
   }
 
   guardarSolicitudGlobal(): void {
+    // Revisión 2026-12-14: si el comprobante de la llave venció mientras se llenaba el resto (30 min),
+    // se renueva solo (sale de la caché) y se vuelve a intentar. Se limpia antes para no entrar en ciclo.
+    // Validación final 2026-12-14: una sola renovación por intento (si el reloj del equipo está muy
+    // adelantado, el comprobante nuevo también parecería vencido y se entraría en ciclo).
+    if (this.requiereLlaveBrebMedioPago && !this.renovandoComprobanteBreb
+      && llaveBrebPorRenovar(this.validacionLlaveBreb, this.datosLlaveBreb)) {
+      this.renovandoComprobanteBreb = true;
+      this.validacionLlaveBreb = VALIDACION_LLAVE_BREB_INICIAL;
+      this.validarLlaveBrebEnLinea(() => this.guardarSolicitudGlobal());
+      return;
+    }
+    this.renovandoComprobanteBreb = false;
     this.ejecutarGuardarSolicitud();
   }
 
@@ -3830,6 +3845,8 @@ export class CreateAfiliationInternalComponent implements OnInit {
 
   /** Último resultado de la validación; solo vale para la misma llave y el mismo titular (RN-12). */
   private validacionLlaveBreb: ValidacionLlaveBreb = VALIDACION_LLAVE_BREB_INICIAL;
+  /** Una sola renovación automática del comprobante por intento de radicar. */
+  private renovandoComprobanteBreb = false;
 
   /** Llave y titular actuales, con los mismos valores que viajan al guardar (el WS los compara). */
   private get datosLlaveBreb(): DatosLlaveBreb {
@@ -3840,6 +3857,11 @@ export class CreateAfiliationInternalComponent implements OnInit {
       tipoDocumento: (personal.tipo_documento ?? '').toString(),
       numeroDocumento: (personal.numero_documento ?? '').toString(),
     };
+  }
+
+  /** Consulta de la llave en curso: deshabilita "Guardar y continuar" en medio de pago. */
+  get validandoLlaveBreb(): boolean {
+    return this.requiereLlaveBrebMedioPago && llaveBrebEnValidacion(this.validacionLlaveBrebVigente);
   }
 
   /** Estado de la validación para la llave que está en pantalla. */
@@ -3860,9 +3882,10 @@ export class CreateAfiliationInternalComponent implements OnInit {
    * Se llama al salir de la llave o de su confirmación (y al elegir identificación). Solo consulta con
    * formato válido y confirmación correcta (RN-10), y no repite una consulta con resultado vigente.
    */
-  validarLlaveBrebEnLinea(): void {
+  validarLlaveBrebEnLinea(alTerminar?: () => void): void {
     const idEmpresa = this.idEmpresaAfiliacionInterna;
     if (!this.requiereLlaveBrebMedioPago || idEmpresa == null) {
+      alTerminar?.();
       return;
     }
     const datos = this.datosLlaveBreb;
@@ -3872,11 +3895,13 @@ export class CreateAfiliationInternalComponent implements OnInit {
         (!!this.solicitudMedioPagoForm.get('confirmar_llave_breb')?.valid &&
           !this.solicitudMedioPagoForm.hasError('confirmacionLlaveBreB')));
     if (!debeValidarLlaveBreb(this.validacionLlaveBreb, datos, formatoListo)) {
+      alTerminar?.();
       return;
     }
     const huella = huellaLlaveBreb(datos);
     if (!documentoValidableBreb(datos.tipoDocumento)) {
       this.validacionLlaveBreb = validacionDocumentoNoSoportado(huella);
+      alTerminar?.();
       return;
     }
     this.validacionLlaveBreb = validacionEnCurso(huella);
@@ -3889,10 +3914,14 @@ export class CreateAfiliationInternalComponent implements OnInit {
         numeroDocumento: (datos.numeroDocumento ?? '').toString().trim(),
       })
       .subscribe({
-        next: respuesta =>
-          this.registrarValidacionLlaveBreb(huella, validacionDesdeRespuesta(respuesta, huella)),
-        error: (error: { status?: number }) =>
-          this.registrarValidacionLlaveBreb(huella, validacionDesdeError(error?.status, huella)),
+        next: respuesta => {
+          this.registrarValidacionLlaveBreb(huella, validacionDesdeRespuesta(respuesta, huella));
+          alTerminar?.();
+        },
+        error: (error: { status?: number }) => {
+          this.registrarValidacionLlaveBreb(huella, validacionDesdeError(error?.status, huella));
+          alTerminar?.();
+        },
       });
   }
 

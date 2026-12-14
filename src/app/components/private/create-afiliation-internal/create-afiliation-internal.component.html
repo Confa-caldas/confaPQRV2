@@ -1656,11 +1656,11 @@
                 <div class="cai-acc-actions">
                   <p-button
                     type="button"
-                    label="Guardar y continuar"
+                    [label]="validandoLlaveBreb ? 'Validando…' : 'Guardar y continuar'"
                     icon="pi pi-arrow-circle-right"
                     iconPos="right"
                     [style]="{ 'background-color': '#00aeef' }"
-                    [disabled]="requiereDatosBancariosMedioPago() && solicitudMedioPagoForm.invalid"
+                    [disabled]="(requiereDatosBancariosMedioPago() && solicitudMedioPagoForm.invalid) || validandoLlaveBreb"
                     (click)="guardarYContinuarMedioPago()"></p-button>
                   <p-button type="button" label="Regresar" [outlined]="true" (click)="regresarDesdeMedioPago()"></p-button>
                 </div>
