@@ -1,0 +1,109 @@
+<p-toast></p-toast>
+
+<div class="row mb-2">
+  <div class="col-10">
+    <div class="title-page">Consultar registros de llave Bre-B (QR)</div>
+  </div>
+</div>
+
+<form [formGroup]="formulario" (keydown.enter)="buscar()" (keydown.escape)="limpiar()">
+  <div class="card filtros">
+    <p-calendar
+      formControlName="rango_fechas"
+      selectionMode="range"
+      dateFormat="yy-mm-dd"
+      [readonlyInput]="true"
+      [showIcon]="true"
+      [iconDisplay]="'input'"
+      placeholder="Rango de fechas de registro"
+      styleClass="filtros-control"></p-calendar>
+
+    <input
+      pInputText
+      pKeyFilter="int"
+      class="filtros-input"
+      placeholder="Número de documento"
+      formControlName="numero_documento" />
+
+    <p-multiSelect
+      formControlName="tipo_llave"
+      [options]="tiposLlave"
+      optionLabel="label"
+      optionValue="value"
+      placeholder="Tipo de llave"
+      styleClass="filtros-control"></p-multiSelect>
+
+    <div class="filtros-acciones">
+      <p-button
+        icon="pi pi-trash"
+        [styleClass]="'btn-icon-info'"
+        pTooltip="Limpiar filtros"
+        tooltipPosition="top"
+        (click)="limpiar()"></p-button>
+      <p-button
+        icon="pi pi-search"
+        [styleClass]="'btn-icon-info'"
+        pTooltip="Buscar"
+        tooltipPosition="top"
+        (click)="buscar()"></p-button>
+      <p-button
+        icon="pi pi-file-excel"
+        [styleClass]="'btn-export-excel'"
+        pTooltip="Exportar a Excel"
+        tooltipPosition="top"
+        [loading]="exportando"
+        (click)="exportarExcel()"></p-button>
+    </div>
+  </div>
+</form>
+
+<div class="mt-auto">
+  <p-table
+    [value]="registros"
+    dataKey="id_registro"
+    [loading]="cargando"
+    [tableStyle]="{ 'min-width': '50rem' }"
+    [scrollable]="true"
+    scrollHeight="500px">
+    <ng-template pTemplate="header">
+      <tr [style]="{ height: '50px' }">
+        <th pSortableColumn="fecha_registro" style="min-width: 10rem">
+          Fecha de registro <p-sortIcon field="fecha_registro"></p-sortIcon>
+        </th>
+        <th pSortableColumn="numero_documento" style="min-width: 8rem">
+          Número de documento <p-sortIcon field="numero_documento"></p-sortIcon>
+        </th>
+        <th pSortableColumn="nombres_apellidos" style="min-width: 14rem">
+          Nombres y apellidos <p-sortIcon field="nombres_apellidos"></p-sortIcon>
+        </th>
+        <th pSortableColumn="tipo_llave_nombre" style="min-width: 8rem">
+          Tipo de llave <p-sortIcon field="tipo_llave_nombre"></p-sortIcon>
+        </th>
+        <th pSortableColumn="llave" style="min-width: 12rem">
+          Llave <p-sortIcon field="llave"></p-sortIcon>
+        </th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-registro>
+      <tr>
+        <td>{{ registro.fecha_registro }}</td>
+        <td>{{ registro.numero_documento }}</td>
+        <td>{{ registro.nombres_apellidos }}</td>
+        <td>{{ registro.tipo_llave_nombre }}</td>
+        <td class="celda-llave">{{ registro.llave }}</td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="5" class="text-center">No hay registros para los filtros seleccionados.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+
+  <p-paginator
+    (onPageChange)="onPageChange($event)"
+    [first]="first"
+    [rows]="rows"
+    [totalRecords]="totalRows"
+    [rowsPerPageOptions]="[10, 20, 50]"></p-paginator>
+</div>

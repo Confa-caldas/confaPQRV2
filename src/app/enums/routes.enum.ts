@@ -70,6 +70,10 @@ export enum RoutesApp {
   PAYMENT_METHOD_REQUEST_DETAILS = 'payment-method-request-details',
   /** User management (afiliación empresa): search by NIT/document and edit user email. */
   USER_MANAGEMENT = 'user-management',
+  /** Registro de llave Bre-B: formulario PÚBLICO al que se llega por QR (sin login). */
+  REGISTRO_LLAVE_BREB = 'registro-llave-breb',
+  /** Consulta interna de las llaves Bre-B registradas por QR. */
+  CONSULTA_REGISTRO_LLAVE_BREB = 'consulta-registro-llave-breb',
 }
 export enum EndPointRoute {
   USERS_LIST = 'db/users',
@@ -373,4 +377,8 @@ export enum EndPointRoute {
   USER_MANAGEMENT_SEARCH = 'gestion-usuarios/buscar',
   /** User management: update email (backend keeps an audit history). */
   USER_MANAGEMENT_UPDATE_EMAIL = 'gestion-usuarios/actualizar-correo',
+  /** Registro de llave Bre-B (público, formulario QR). */
+  REGISTRO_LLAVE_BREB_REGISTRAR = 'registro_llave_breb/registrar',
+  /** Consulta paginada de llaves Bre-B registradas (privado). */
+  REGISTRO_LLAVE_BREB_FILTRAR = 'registro_llave_breb/filter',
 }

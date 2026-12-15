@@ -1,0 +1,190 @@
+<section class="registro">
+  <div class="registro-card">
+    <!-- Registro guardado -->
+    <ng-container *ngIf="registroExitoso as exito; else formularioRegistro">
+      <div class="registro-exito" role="status" aria-live="polite">
+        <i class="pi pi-check-circle registro-exito__icono" aria-hidden="true"></i>
+        <h1 class="registro-titulo">¡Registro exitoso!</h1>
+        <p class="registro-texto">Tu llave Bre-B quedó registrada con los siguientes datos:</p>
+
+        <dl class="registro-resumen">
+          <dt>Número de documento</dt>
+          <dd>{{ exito.numero_documento }}</dd>
+          <dt>Nombres y apellidos</dt>
+          <dd>{{ exito.nombres_apellidos }}</dd>
+          <dt>Tipo de llave</dt>
+          <dd>{{ exito.tipo_llave }}</dd>
+          <dt>Llave</dt>
+          <dd class="registro-resumen__llave">{{ exito.llave }}</dd>
+        </dl>
+
+        <p-button
+          label="Registrar otra llave"
+          icon="pi pi-refresh"
+          styleClass="registro-boton registro-boton--secundario"
+          (onClick)="nuevoRegistro()"></p-button>
+      </div>
+    </ng-container>
+
+    <!-- Formulario -->
+    <ng-template #formularioRegistro>
+      <h1 class="registro-titulo">Registro de llave Bre-B</h1>
+      <p class="registro-texto">
+        Diligencia tus datos y la llave Bre-B en la que deseas recibir tus pagos. Los campos con
+        <span class="obligatorio">*</span> son obligatorios.
+      </p>
+
+      <form [formGroup]="formulario" (ngSubmit)="registrar()" novalidate autocomplete="off">
+        <div class="campo">
+          <label for="numero_documento">Número de documento (CC) <span class="obligatorio">*</span></label>
+          <input
+            id="numero_documento"
+            pInputText
+            pKeyFilter="int"
+            inputmode="numeric"
+            maxlength="15"
+            formControlName="numero_documento"
+            placeholder="Ej: 1053123456"
+            [attr.aria-invalid]="invalido('numero_documento')"
+            aria-describedby="error_numero_documento" />
+          <small id="error_numero_documento" class="campo-error" *ngIf="invalido('numero_documento')">
+            {{ mensajeErrorDocumento }}
+          </small>
+        </div>
+
+        <div class="campo">
+          <label for="nombres_apellidos">Nombres y apellidos <span class="obligatorio">*</span></label>
+          <input
+            id="nombres_apellidos"
+            pInputText
+            autocomplete="name"
+            [maxlength]="longitudMaximaNombre"
+            formControlName="nombres_apellidos"
+            placeholder="Nombre completo"
+            [attr.aria-invalid]="invalido('nombres_apellidos')"
+            aria-describedby="error_nombres_apellidos" />
+          <small id="error_nombres_apellidos" class="campo-error" *ngIf="invalido('nombres_apellidos')">
+            {{ mensajeErrorNombre }}
+          </small>
+        </div>
+
+        <div class="campo">
+          <label for="tipo_llave">Tipo de llave <span class="obligatorio">*</span></label>
+          <p-dropdown
+            inputId="tipo_llave"
+            formControlName="tipo_llave"
+            [options]="tiposLlave"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Seleccione el tipo de llave"
+            appendTo="body"
+            styleClass="campo-dropdown"></p-dropdown>
+          <small class="campo-error" *ngIf="invalido('tipo_llave')">Seleccione el tipo de llave.</small>
+        </div>
+
+        <div class="campo">
+          <label for="llave">Llave <span class="obligatorio">*</span></label>
+          <div class="campo-con-indicador">
+          <input
+            id="llave"
+            pInputText
+            formControlName="llave"
+            [readonly]="esLlaveDocumento"
+            [class.campo-coincide]="estadoLlave === 'valida'"
+            [class.campo-no-coincide]="estadoLlave === 'invalida'"
+            autocapitalize="off"
+            spellcheck="false"
+            [attr.inputmode]="opcionTipoSeleccionado?.inputmode || 'text'"
+            [attr.maxlength]="opcionTipoSeleccionado?.maxlength || 100"
+            [placeholder]="opcionTipoSeleccionado?.placeholder || 'Primero seleccione el tipo de llave'"
+            [attr.aria-invalid]="invalido('llave')"
+            aria-describedby="ayuda_llave error_llave"
+            (copy)="bloquearPortapapeles($event)"
+            (cut)="bloquearPortapapeles($event)" />
+            <i
+              *ngIf="estadoLlave === 'valida'"
+              class="pi pi-check-circle indicador indicador--ok"
+              title="Llave válida"
+              aria-label="Llave válida"></i>
+            <i
+              *ngIf="estadoLlave === 'invalida'"
+              class="pi pi-times-circle indicador indicador--error"
+              title="Llave no válida"
+              aria-label="Llave no válida"></i>
+          </div>
+          <small
+            id="ayuda_llave"
+            class="campo-ayuda"
+            *ngIf="opcionTipoSeleccionado && estadoLlave !== 'valida' && !invalido('llave')">
+            {{ opcionTipoSeleccionado.ayuda }}
+          </small>
+          <small id="error_llave" class="campo-error" *ngIf="invalido('llave')">
+            {{ mensajeErrorLlave }}
+          </small>
+        </div>
+
+        <div class="campo">
+          <label for="confirmar_llave">Confirmar llave <span class="obligatorio">*</span></label>
+          <div class="campo-con-indicador">
+          <input
+            id="confirmar_llave"
+            pInputText
+            formControlName="confirmar_llave"
+            [class.campo-coincide]="estadoConfirmacion === 'coincide'"
+            [class.campo-no-coincide]="estadoConfirmacion === 'no-coincide'"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            [attr.inputmode]="opcionTipoSeleccionado?.inputmode || 'text'"
+            [attr.maxlength]="opcionTipoSeleccionado?.maxlength || 100"
+            placeholder="Escriba nuevamente la llave"
+            [attr.aria-invalid]="invalido('confirmar_llave')"
+            aria-describedby="ayuda_confirmar_llave error_confirmar_llave"
+            (paste)="bloquearPortapapeles($event)"
+            (drop)="bloquearPortapapeles($event)"
+            (copy)="bloquearPortapapeles($event)"
+            (cut)="bloquearPortapapeles($event)" />
+            <i
+              *ngIf="estadoConfirmacion === 'coincide'"
+              class="pi pi-check-circle indicador indicador--ok"
+              title="Las llaves coinciden"
+              aria-label="Las llaves coinciden"></i>
+            <i
+              *ngIf="estadoConfirmacion === 'no-coincide'"
+              class="pi pi-times-circle indicador indicador--error"
+              title="Las llaves no coinciden"
+              aria-label="Las llaves no coinciden"></i>
+          </div>
+          <small
+            id="ayuda_confirmar_llave"
+            class="campo-ayuda"
+            *ngIf="estadoConfirmacion !== 'coincide' && !invalido('confirmar_llave')">
+            Digítela de nuevo; no se permite pegar.
+          </small>
+          <small id="error_confirmar_llave" class="campo-error" *ngIf="invalido('confirmar_llave')">
+            {{ mensajeErrorConfirmacion }}
+          </small>
+        </div>
+
+        <!-- Campo trampa para bots: oculto para las personas y los lectores de pantalla. -->
+        <div class="campo-trampa" aria-hidden="true">
+          <label for="sitio_web">Sitio web</label>
+          <input id="sitio_web" type="text" tabindex="-1" autocomplete="off" formControlName="sitio_web" />
+        </div>
+
+        <div class="registro-alerta" role="alert" *ngIf="mensajeError">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          <span>{{ mensajeError }}</span>
+        </div>
+
+        <p-button
+          type="submit"
+          label="Registrar llave"
+          icon="pi pi-send"
+          styleClass="registro-boton"
+          [loading]="enviando"
+          [disabled]="enviando || formulario.invalid"></p-button>
+      </form>
+    </ng-template>
+  </div>
+</section>
