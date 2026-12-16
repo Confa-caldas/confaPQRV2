@@ -72,6 +72,10 @@ export enum RoutesApp {
   USER_MANAGEMENT = 'user-management',
   /** Consulta de solo lectura del registro de empresas (soporte). */
   CONSULTA_REGISTRO_EMPRESAS = 'consulta-registro-empresas',
+  /** Registro de llave Bre-B: formulario PÚBLICO al que se llega por QR (sin login). */
+  REGISTRO_LLAVE_BREB = 'registro-llave-breb',
+  /** Consulta interna de las llaves Bre-B registradas por QR. */
+  CONSULTA_REGISTRO_LLAVE_BREB = 'consulta-registro-llave-breb',
 }
 export enum EndPointRoute {
   USERS_LIST = 'db/users',
@@ -377,4 +381,8 @@ export enum EndPointRoute {
   USER_MANAGEMENT_UPDATE_EMAIL = 'gestion-usuarios/actualizar-correo',
   /** Consulta de solo lectura del registro de empresas (soporte). */
   CONSULTA_REGISTRO_EMPRESAS_BUSCAR = 'consulta-registro-empresas/buscar',
+  /** Registro de llave Bre-B (público, formulario QR). */
+  REGISTRO_LLAVE_BREB_REGISTRAR = 'registro_llave_breb/registrar',
+  /** Consulta paginada de llaves Bre-B registradas (privado). */
+  REGISTRO_LLAVE_BREB_FILTRAR = 'registro_llave_breb/filter',
 }

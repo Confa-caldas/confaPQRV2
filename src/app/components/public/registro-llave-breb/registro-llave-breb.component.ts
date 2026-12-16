@@ -1,0 +1,282 @@
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
+import { Subscription } from 'rxjs';
+import { RegistroLlaveBrebService } from '../../../services/registro-llave-breb.service';
+import { RegistroLlaveBrebPayload } from '../../../models/registro-llave-breb.interface';
+import {
+  LONGITUD_MAXIMA_NOMBRE,
+  OpcionTipoLlaveRegistro,
+  REGEX_DOCUMENTO,
+  TIPOS_DOCUMENTO_REGISTRO,
+  TIPOS_LLAVE_REGISTRO,
+  TIPO_DOCUMENTO_POR_DEFECTO,
+  TipoDocumentoRegistro,
+  TipoLlaveRegistro,
+  limpiarLlaveAlEscribir,
+  mensajeErrorLlaveRegistro,
+  nombreTipoDocumentoRegistro,
+  nombreTipoLlaveRegistro,
+  normalizarLlaveRegistro,
+  normalizarNombre,
+  opcionTipoLlaveRegistro,
+  validadorLlaveRegistro,
+  validadorNombreCompleto,
+} from '../../../shared/validators/registro-llave-breb.validators';
+
+interface RegistroExitoso {
+  tipo_documento: string;
+  numero_documento: string;
+  nombres_apellidos: string;
+  tipo_llave: string;
+  llave: string;
+}
+
+/** Formulario público (QR) para registrar la llave Bre-B del ciudadano. */
+@Component({
+  selector: 'app-registro-llave-breb',
+  templateUrl: './registro-llave-breb.component.html',
+  styleUrl: './registro-llave-breb.component.scss',
+})
+export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
+  readonly tiposDocumento = TIPOS_DOCUMENTO_REGISTRO;
+  readonly tiposLlave = TIPOS_LLAVE_REGISTRO;
+  readonly longitudMaximaNombre = LONGITUD_MAXIMA_NOMBRE;
+
+  formulario: FormGroup;
+  enviando = false;
+  mensajeError = '';
+  registroExitoso: RegistroExitoso | null = null;
+
+  private subscripciones = new Subscription();
+
+  constructor(
+    private fb: FormBuilder,
+    private registroLlaveBrebService: RegistroLlaveBrebService
+  ) {
+    this.formulario = this.fb.group({
+      tipo_documento: [TIPO_DOCUMENTO_POR_DEFECTO as TipoDocumentoRegistro | null, Validators.required],
+      numero_documento: ['', [Validators.required, Validators.pattern(REGEX_DOCUMENTO)]],
+      nombres_apellidos: [
+        '',
+        [Validators.required, Validators.maxLength(LONGITUD_MAXIMA_NOMBRE), validadorNombreCompleto],
+      ],
+      tipo_llave: [null as TipoLlaveRegistro | null, Validators.required],
+      llave: [{ value: '', disabled: true }, Validators.required],
+      // Se habilita cuando la llave tiene valor; se debe digitar (no se permite pegar).
+      confirmar_llave: [
+        { value: '', disabled: true },
+        [Validators.required, (control: AbstractControl) => this.validarConfirmacion(control)],
+      ],
+      // Campo trampa: oculto para las personas, solo lo llena un bot.
+      sitio_web: [''],
+    });
+  }
+
+  ngOnInit(): void {
+    this.subscripciones.add(
+      this.formulario
+        .get('tipo_llave')!
+        .valueChanges.subscribe((tipo: TipoLlaveRegistro | null) => this.alCambiarTipoLlave(tipo))
+    );
+    // Se quitan los caracteres no permitidos según el tipo, al escribir o pegar.
+    this.subscripciones.add(
+      this.formulario.get('llave')!.valueChanges.subscribe(valor => {
+        const limpio = this.limpiarControl('llave', valor);
+        this.actualizarConfirmacion(limpio);
+      })
+    );
+    this.subscripciones.add(
+      this.formulario
+        .get('confirmar_llave')!
+        .valueChanges.subscribe(valor => this.limpiarControl('confirmar_llave', valor))
+    );
+    // Si la llave es el documento, se mantiene igual al Número de documento aunque este cambie.
+    this.subscripciones.add(
+      this.formulario.get('numero_documento')!.valueChanges.subscribe(() => {
+        if (this.esLlaveDocumento) this.copiarDocumentoALlave();
+      })
+    );
+  }
+
+  /** True si el tipo de llave es Documento de identidad: la llave es de solo lectura. */
+  get esLlaveDocumento(): boolean {
+    return this.formulario.get('tipo_llave')?.value === 'IDENTIFICACION';
+  }
+
+  /** Evita copiar/cortar la llave y pegar/arrastrar en la confirmación: se debe digitar. */
+  bloquearPortapapeles(evento: Event): void {
+    evento.preventDefault();
+  }
+
+  ngOnDestroy(): void {
+    this.subscripciones.unsubscribe();
+  }
+
+  get opcionTipoSeleccionado(): OpcionTipoLlaveRegistro | undefined {
+    return opcionTipoLlaveRegistro(this.formulario.get('tipo_llave')?.value);
+  }
+
+  /** True si el control ya fue tocado y es inválido (para mostrar su error). */
+  invalido(nombre: string): boolean {
+    const control = this.formulario.get(nombre);
+    return !!control && control.invalid && (control.touched || control.dirty);
+  }
+
+  get mensajeErrorDocumento(): string {
+    const errores = this.formulario.get('numero_documento')?.errors;
+    if (errores?.['required']) return 'El número de documento es obligatorio.';
+    if (errores?.['pattern']) return 'Solo números, entre 3 y 15 dígitos.';
+    return '';
+  }
+
+  get mensajeErrorNombre(): string {
+    const errores = this.formulario.get('nombres_apellidos')?.errors;
+    if (errores?.['required']) return 'Los nombres y apellidos son obligatorios.';
+    if (errores?.['maxlength']) return `Máximo ${LONGITUD_MAXIMA_NOMBRE} caracteres.`;
+    if (errores?.['nombreCaracteres']) return 'Solo se permiten letras y espacios.';
+    if (errores?.['nombreIncompleto']) return 'Ingrese nombres y apellidos.';
+    return '';
+  }
+
+  get mensajeErrorLlave(): string {
+    return mensajeErrorLlaveRegistro(this.formulario.get('llave')?.errors) ?? '';
+  }
+
+  /** Indicador junto a la llave: 'valida' (chulo verde), 'invalida' (X roja) o null si está vacía. */
+  get estadoLlave(): 'valida' | 'invalida' | null {
+    const llave = this.formulario.get('llave');
+    if (!llave || llave.disabled || !llave.value) return null;
+    return llave.valid ? 'valida' : 'invalida';
+  }
+
+  /** Indicador junto a la confirmación: 'coincide' (chulo verde), 'no-coincide' (X roja) o null si está vacía. */
+  get estadoConfirmacion(): 'coincide' | 'no-coincide' | null {
+    const confirmar = this.formulario.get('confirmar_llave');
+    if (!confirmar || confirmar.disabled || !confirmar.value) return null;
+    return confirmar.hasError('confirmacionLlave') ? 'no-coincide' : 'coincide';
+  }
+
+  get mensajeErrorConfirmacion(): string {
+    const errores = this.formulario.get('confirmar_llave')?.errors;
+    if (errores?.['required']) return 'Confirme la llave.';
+    if (errores?.['confirmacionLlave']) return 'Las llaves no coinciden.';
+    return '';
+  }
+
+  registrar(): void {
+    this.mensajeError = '';
+    if (this.formulario.invalid || this.enviando) {
+      this.formulario.markAllAsTouched();
+      return;
+    }
+
+    const valores = this.formulario.getRawValue();
+    const tipo = valores.tipo_llave as TipoLlaveRegistro;
+    const payload: RegistroLlaveBrebPayload = {
+      tipo_documento: valores.tipo_documento as TipoDocumentoRegistro,
+      numero_documento: String(valores.numero_documento).replace(/\s+/g, ''),
+      nombres_apellidos: normalizarNombre(valores.nombres_apellidos),
+      tipo_llave: tipo,
+      llave: normalizarLlaveRegistro(tipo, valores.llave),
+      sitio_web: valores.sitio_web ?? '',
+    };
+
+    this.enviando = true;
+    this.registroLlaveBrebService.registrar(payload).subscribe({
+      next: respuesta => {
+        this.enviando = false;
+        if (respuesta?.code === 200 && respuesta.data) {
+          this.registroExitoso = {
+            tipo_documento: nombreTipoDocumentoRegistro(payload.tipo_documento),
+            numero_documento: payload.numero_documento,
+            nombres_apellidos: payload.nombres_apellidos,
+            tipo_llave: nombreTipoLlaveRegistro(tipo),
+            llave: payload.llave,
+          };
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else if (respuesta?.code === 400 || respuesta?.code === 409 || respuesta?.code === 429) {
+          this.mensajeError = respuesta.message;
+        } else {
+          this.mensajeError = 'No fue posible guardar el registro. Intente nuevamente.';
+        }
+      },
+      error: () => {
+        this.enviando = false;
+        this.mensajeError =
+          'No fue posible conectar con el servidor. Verifique su conexión e intente nuevamente.';
+      },
+    });
+  }
+
+  nuevoRegistro(): void {
+    this.registroExitoso = null;
+    this.mensajeError = '';
+    this.formulario.reset({
+      tipo_documento: TIPO_DOCUMENTO_POR_DEFECTO,
+      numero_documento: '',
+      nombres_apellidos: '',
+      tipo_llave: null,
+      llave: '',
+      confirmar_llave: '',
+      sitio_web: '',
+    });
+  }
+
+  /** Aplica la limpieza por tipo al control y devuelve el valor resultante. */
+  private limpiarControl(nombre: 'llave' | 'confirmar_llave', valor: unknown): string {
+    const tipo = this.formulario.get('tipo_llave')?.value as TipoLlaveRegistro | null;
+    const limpio = limpiarLlaveAlEscribir(tipo, valor);
+    if (limpio !== (valor ?? '')) {
+      this.formulario.get(nombre)!.setValue(limpio, { emitEvent: false });
+    }
+    return limpio;
+  }
+
+  /** La confirmación solo se habilita con la llave diligenciada y se revalida cuando la llave cambia. */
+  private actualizarConfirmacion(llave: string): void {
+    const confirmar = this.formulario.get('confirmar_llave')!;
+    if (!llave) {
+      if (confirmar.enabled || confirmar.value) {
+        confirmar.reset('', { emitEvent: false });
+        confirmar.disable({ emitEvent: false });
+      }
+      return;
+    }
+    if (confirmar.disabled) confirmar.enable({ emitEvent: false });
+    confirmar.updateValueAndValidity({ emitEvent: false });
+  }
+
+  private validarConfirmacion(control: AbstractControl): ValidationErrors | null {
+    const tipo = (this.formulario?.get('tipo_llave')?.value ?? null) as TipoLlaveRegistro | null;
+    const confirmacion = normalizarLlaveRegistro(tipo, control.value);
+    if (!confirmacion) return null; // vacío lo cubre required
+    const llave = normalizarLlaveRegistro(tipo, this.formulario?.get('llave')?.value);
+    return llave === confirmacion ? null : { confirmacionLlave: true };
+  }
+
+  private alCambiarTipoLlave(tipo: TipoLlaveRegistro | null): void {
+    const llave = this.formulario.get('llave')!;
+    llave.setValidators(tipo ? [Validators.required, validadorLlaveRegistro(tipo)] : [Validators.required]);
+    llave.reset('');
+    this.formulario.get('confirmar_llave')!.reset('');
+    if (!tipo) {
+      llave.disable();
+      return;
+    }
+    llave.enable();
+    // Documento de identidad: la llave es el número de documento digitado y no se edita.
+    if (tipo === 'IDENTIFICACION') {
+      this.copiarDocumentoALlave();
+    }
+  }
+
+  /** Copia el número de documento a la llave cuando el tipo es Documento de identidad. */
+  private copiarDocumentoALlave(): void {
+    const llave = this.formulario.get('llave')!;
+    const documento = (this.formulario.get('numero_documento')?.value ?? '').toString();
+    if (llave.value !== documento) {
+      llave.setValue(documento);
+    }
+    if (documento) llave.markAsTouched();
+  }
+}
