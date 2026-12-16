@@ -3,16 +3,45 @@ import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 /**
  * Registro de llaves Bre-B desde el formulario público (QR).
  *
- * Los códigos de tipo de llave son los mismos del medio de pago Bre-B de afiliaciones
- * (IDENTIFICACION, CELULAR, CORREO, ALFANUMERICO) más OTROS, que es texto libre.
+ * Los tipos de documento y de llave son los que acepta la API de validación de llaves Bre-B (Asopagos):
+ *   documento: CC, CE, TI, RC
+ *   llave:     IDENTIFICACION (NRIC), CELULAR (M), CORREO (E), ALFANUMERICO (O)
  * Las mismas reglas las valida el backend (pqrBack: utils/llave_breb_utils.py): si cambian aquí,
  * cambiarlas también allá.
  */
 
-export const LONGITUD_MAXIMA_LLAVE = 100;
+/** Máximo que acepta la API de validación. */
+export const LONGITUD_MAXIMA_LLAVE = 250;
 export const LONGITUD_MAXIMA_NOMBRE = 150;
 
-export type TipoLlaveRegistro = 'IDENTIFICACION' | 'CELULAR' | 'CORREO' | 'ALFANUMERICO' | 'OTROS';
+export type TipoDocumentoRegistro = 'CC' | 'CE' | 'TI' | 'RC';
+
+export const TIPO_DOCUMENTO_POR_DEFECTO: TipoDocumentoRegistro = 'CC';
+
+export const TIPOS_DOCUMENTO_REGISTRO: { value: TipoDocumentoRegistro; label: string }[] = [
+  { value: 'CC', label: 'Cédula de ciudadanía' },
+  { value: 'CE', label: 'Cédula de extranjería' },
+  { value: 'TI', label: 'Tarjeta de identidad' },
+  { value: 'RC', label: 'Registro civil' },
+];
+
+export function nombreTipoDocumentoRegistro(tipo: unknown): string {
+  return TIPOS_DOCUMENTO_REGISTRO.find(o => o.value === tipo)?.label ?? String(tipo ?? '');
+}
+
+export type TipoLlaveRegistro = 'IDENTIFICACION' | 'CELULAR' | 'CORREO' | 'ALFANUMERICO';
+
+/** Estados de validación para el filtro de la consulta interna. Hoy todo registro inicia en PENDIENTE. */
+export const ESTADOS_VALIDACION_REGISTRO: { value: string; label: string }[] = [
+  { value: 'PENDIENTE', label: 'Pendiente' },
+  { value: 'VALIDADA', label: 'Validada' },
+  { value: 'RECHAZADA', label: 'Rechazada' },
+  { value: 'ERROR', label: 'Error' },
+];
+
+export function nombreEstadoValidacionRegistro(estado: unknown): string {
+  return ESTADOS_VALIDACION_REGISTRO.find(o => o.value === estado)?.label ?? String(estado ?? '');
+}
 
 export interface OpcionTipoLlaveRegistro {
   value: TipoLlaveRegistro;
@@ -28,8 +57,8 @@ export const TIPOS_LLAVE_REGISTRO: OpcionTipoLlaveRegistro[] = [
   {
     value: 'IDENTIFICACION',
     label: 'Documento de identidad',
-    placeholder: 'Primero ingrese el número de documento (CC)',
-    ayuda: 'Se toma del número de documento (CC) ingresado.',
+    placeholder: 'Primero ingrese el número de documento',
+    ayuda: 'Se toma del número de documento ingresado.',
     maxlength: LONGITUD_MAXIMA_LLAVE,
     inputmode: 'numeric',
   },
@@ -54,14 +83,6 @@ export const TIPOS_LLAVE_REGISTRO: OpcionTipoLlaveRegistro[] = [
     label: 'Alfanumérico',
     placeholder: 'Ej: @mi.llave',
     ayuda: 'Debe iniciar obligatoriamente con @ (se agrega automáticamente).',
-    maxlength: LONGITUD_MAXIMA_LLAVE,
-    inputmode: 'text',
-  },
-  {
-    value: 'OTROS',
-    label: 'Otros',
-    placeholder: 'Escriba su llave',
-    ayuda: 'Escriba la llave tal como la tiene registrada.',
     maxlength: LONGITUD_MAXIMA_LLAVE,
     inputmode: 'text',
   },

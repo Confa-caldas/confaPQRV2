@@ -8,6 +8,8 @@
         <p class="registro-texto">Tu llave Bre-B quedó registrada con los siguientes datos:</p>
 
         <dl class="registro-resumen">
+          <dt>Tipo de documento</dt>
+          <dd>{{ exito.tipo_documento }}</dd>
           <dt>Número de documento</dt>
           <dd>{{ exito.numero_documento }}</dd>
           <dt>Nombres y apellidos</dt>
@@ -36,7 +38,21 @@
 
       <form [formGroup]="formulario" (ngSubmit)="registrar()" novalidate autocomplete="off">
         <div class="campo">
-          <label for="numero_documento">Número de documento (CC) <span class="obligatorio">*</span></label>
+          <label for="tipo_documento">Tipo de documento <span class="obligatorio">*</span></label>
+          <p-dropdown
+            inputId="tipo_documento"
+            formControlName="tipo_documento"
+            [options]="tiposDocumento"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Seleccione el tipo de documento"
+            appendTo="body"
+            styleClass="campo-dropdown"></p-dropdown>
+          <small class="campo-error" *ngIf="invalido('tipo_documento')">Seleccione el tipo de documento.</small>
+        </div>
+
+        <div class="campo">
+          <label for="numero_documento">Número de documento <span class="obligatorio">*</span></label>
           <input
             id="numero_documento"
             pInputText
@@ -95,7 +111,7 @@
             autocapitalize="off"
             spellcheck="false"
             [attr.inputmode]="opcionTipoSeleccionado?.inputmode || 'text'"
-            [attr.maxlength]="opcionTipoSeleccionado?.maxlength || 100"
+            [attr.maxlength]="opcionTipoSeleccionado?.maxlength || 250"
             [placeholder]="opcionTipoSeleccionado?.placeholder || 'Primero seleccione el tipo de llave'"
             [attr.aria-invalid]="invalido('llave')"
             aria-describedby="ayuda_llave error_llave"
@@ -136,7 +152,7 @@
             autocapitalize="off"
             spellcheck="false"
             [attr.inputmode]="opcionTipoSeleccionado?.inputmode || 'text'"
-            [attr.maxlength]="opcionTipoSeleccionado?.maxlength || 100"
+            [attr.maxlength]="opcionTipoSeleccionado?.maxlength || 250"
             placeholder="Escriba nuevamente la llave"
             [attr.aria-invalid]="invalido('confirmar_llave')"
             aria-describedby="ayuda_confirmar_llave error_confirmar_llave"

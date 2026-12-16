@@ -7,31 +7,64 @@
 </div>
 
 <form [formGroup]="formulario" (keydown.enter)="buscar()" (keydown.escape)="limpiar()">
-  <div class="card filtros">
-    <p-calendar
-      formControlName="rango_fechas"
-      selectionMode="range"
-      dateFormat="yy-mm-dd"
-      [readonlyInput]="true"
-      [showIcon]="true"
-      [iconDisplay]="'input'"
-      placeholder="Rango de fechas de registro"
-      styleClass="filtros-control"></p-calendar>
+  <div class="filtros">
+    <div class="filtros-campo">
+      <label for="filtro_fechas">Fecha de registro</label>
+      <p-calendar
+        inputId="filtro_fechas"
+        formControlName="rango_fechas"
+        selectionMode="range"
+        dateFormat="yy-mm-dd"
+        [readonlyInput]="true"
+        [showIcon]="true"
+        [iconDisplay]="'input'"
+        placeholder="Desde - hasta"
+        appendTo="body"
+        styleClass="filtros-control"></p-calendar>
+    </div>
 
-    <input
-      pInputText
-      pKeyFilter="int"
-      class="filtros-input"
-      placeholder="Número de documento"
-      formControlName="numero_documento" />
+    <div class="filtros-campo">
+      <label for="filtro_documento">Número de documento</label>
+      <input
+        id="filtro_documento"
+        pInputText
+        pKeyFilter="int"
+        class="filtros-input"
+        placeholder="Ej: 1053123456"
+        formControlName="numero_documento" />
+    </div>
 
-    <p-multiSelect
-      formControlName="tipo_llave"
-      [options]="tiposLlave"
-      optionLabel="label"
-      optionValue="value"
-      placeholder="Tipo de llave"
-      styleClass="filtros-control"></p-multiSelect>
+    <div class="filtros-campo">
+      <label for="filtro_tipo_llave">Tipo de llave</label>
+      <p-multiSelect
+        inputId="filtro_tipo_llave"
+        formControlName="tipo_llave"
+        [options]="tiposLlave"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Todos"
+        [showHeader]="false"
+        selectedItemsLabel="{0} seleccionados"
+        [maxSelectedLabels]="2"
+        appendTo="body"
+        styleClass="filtros-control"></p-multiSelect>
+    </div>
+
+    <div class="filtros-campo">
+      <label for="filtro_estado">Estado de validación</label>
+      <p-multiSelect
+        inputId="filtro_estado"
+        formControlName="estado_validacion"
+        [options]="estadosValidacion"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Todos"
+        [showHeader]="false"
+        selectedItemsLabel="{0} seleccionados"
+        [maxSelectedLabels]="2"
+        appendTo="body"
+        styleClass="filtros-control"></p-multiSelect>
+    </div>
 
     <div class="filtros-acciones">
       <p-button
@@ -70,6 +103,9 @@
         <th pSortableColumn="fecha_registro" style="min-width: 10rem">
           Fecha de registro <p-sortIcon field="fecha_registro"></p-sortIcon>
         </th>
+        <th pSortableColumn="tipo_documento" style="min-width: 6rem">
+          Tipo doc. <p-sortIcon field="tipo_documento"></p-sortIcon>
+        </th>
         <th pSortableColumn="numero_documento" style="min-width: 8rem">
           Número de documento <p-sortIcon field="numero_documento"></p-sortIcon>
         </th>
@@ -82,20 +118,25 @@
         <th pSortableColumn="llave" style="min-width: 12rem">
           Llave <p-sortIcon field="llave"></p-sortIcon>
         </th>
+        <th pSortableColumn="estado_validacion" style="min-width: 8rem">
+          Estado de validación <p-sortIcon field="estado_validacion"></p-sortIcon>
+        </th>
       </tr>
     </ng-template>
     <ng-template pTemplate="body" let-registro>
       <tr>
         <td>{{ registro.fecha_registro }}</td>
+        <td [pTooltip]="registro.tipo_documento_nombre" tooltipPosition="top">{{ registro.tipo_documento }}</td>
         <td>{{ registro.numero_documento }}</td>
         <td>{{ registro.nombres_apellidos }}</td>
         <td>{{ registro.tipo_llave_nombre }}</td>
         <td class="celda-llave">{{ registro.llave }}</td>
+        <td>{{ nombreEstado(registro.estado_validacion) }}</td>
       </tr>
     </ng-template>
     <ng-template pTemplate="emptymessage">
       <tr>
-        <td colspan="5" class="text-center">No hay registros para los filtros seleccionados.</td>
+        <td colspan="7" class="text-center">No hay registros para los filtros seleccionados.</td>
       </tr>
     </ng-template>
   </p-table>

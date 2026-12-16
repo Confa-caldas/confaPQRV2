@@ -7,10 +7,14 @@ import {
   LONGITUD_MAXIMA_NOMBRE,
   OpcionTipoLlaveRegistro,
   REGEX_DOCUMENTO,
+  TIPOS_DOCUMENTO_REGISTRO,
   TIPOS_LLAVE_REGISTRO,
+  TIPO_DOCUMENTO_POR_DEFECTO,
+  TipoDocumentoRegistro,
   TipoLlaveRegistro,
   limpiarLlaveAlEscribir,
   mensajeErrorLlaveRegistro,
+  nombreTipoDocumentoRegistro,
   nombreTipoLlaveRegistro,
   normalizarLlaveRegistro,
   normalizarNombre,
@@ -20,6 +24,7 @@ import {
 } from '../../../shared/validators/registro-llave-breb.validators';
 
 interface RegistroExitoso {
+  tipo_documento: string;
   numero_documento: string;
   nombres_apellidos: string;
   tipo_llave: string;
@@ -33,6 +38,7 @@ interface RegistroExitoso {
   styleUrl: './registro-llave-breb.component.scss',
 })
 export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
+  readonly tiposDocumento = TIPOS_DOCUMENTO_REGISTRO;
   readonly tiposLlave = TIPOS_LLAVE_REGISTRO;
   readonly longitudMaximaNombre = LONGITUD_MAXIMA_NOMBRE;
 
@@ -48,6 +54,7 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
     private registroLlaveBrebService: RegistroLlaveBrebService
   ) {
     this.formulario = this.fb.group({
+      tipo_documento: [TIPO_DOCUMENTO_POR_DEFECTO as TipoDocumentoRegistro | null, Validators.required],
       numero_documento: ['', [Validators.required, Validators.pattern(REGEX_DOCUMENTO)]],
       nombres_apellidos: [
         '',
@@ -83,7 +90,7 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
         .get('confirmar_llave')!
         .valueChanges.subscribe(valor => this.limpiarControl('confirmar_llave', valor))
     );
-    // Si la llave es el documento, se mantiene igual al Número de documento (CC) aunque este cambie.
+    // Si la llave es el documento, se mantiene igual al Número de documento aunque este cambie.
     this.subscripciones.add(
       this.formulario.get('numero_documento')!.valueChanges.subscribe(() => {
         if (this.esLlaveDocumento) this.copiarDocumentoALlave();
@@ -166,6 +173,7 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
     const valores = this.formulario.getRawValue();
     const tipo = valores.tipo_llave as TipoLlaveRegistro;
     const payload: RegistroLlaveBrebPayload = {
+      tipo_documento: valores.tipo_documento as TipoDocumentoRegistro,
       numero_documento: String(valores.numero_documento).replace(/\s+/g, ''),
       nombres_apellidos: normalizarNombre(valores.nombres_apellidos),
       tipo_llave: tipo,
@@ -179,6 +187,7 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
         this.enviando = false;
         if (respuesta?.code === 200 && respuesta.data) {
           this.registroExitoso = {
+            tipo_documento: nombreTipoDocumentoRegistro(payload.tipo_documento),
             numero_documento: payload.numero_documento,
             nombres_apellidos: payload.nombres_apellidos,
             tipo_llave: nombreTipoLlaveRegistro(tipo),
@@ -203,6 +212,7 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
     this.registroExitoso = null;
     this.mensajeError = '';
     this.formulario.reset({
+      tipo_documento: TIPO_DOCUMENTO_POR_DEFECTO,
       numero_documento: '',
       nombres_apellidos: '',
       tipo_llave: null,
@@ -260,7 +270,7 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** Copia el número de documento (CC) a la llave cuando el tipo es Documento de identidad. */
+  /** Copia el número de documento a la llave cuando el tipo es Documento de identidad. */
   private copiarDocumentoALlave(): void {
     const llave = this.formulario.get('llave')!;
     const documento = (this.formulario.get('numero_documento')?.value ?? '').toString();
