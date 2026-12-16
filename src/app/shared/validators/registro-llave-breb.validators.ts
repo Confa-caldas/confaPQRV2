@@ -82,7 +82,7 @@ export const TIPOS_LLAVE_REGISTRO: OpcionTipoLlaveRegistro[] = [
     value: 'ALFANUMERICO',
     label: 'Alfanumérico',
     placeholder: 'Ej: @mi.llave',
-    ayuda: 'Debe iniciar obligatoriamente con @ (se agrega automáticamente).',
+    ayuda: 'Debe iniciar obligatoriamente con @ (se agrega automáticamente) y no puede tener espacios.',
     maxlength: LONGITUD_MAXIMA_LLAVE,
     inputmode: 'text',
   },
@@ -93,7 +93,13 @@ export const REGEX_NOMBRE = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' .-]+$/;
 const REGEX_LLAVE_IDENTIFICACION = /^[0-9]+$/;
 const REGEX_LLAVE_CELULAR = /^3[0-9]{9}$/;
 const REGEX_LLAVE_CORREO = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
-const REGEX_LLAVE_ALFANUMERICO = /^@.+$/;
+const REGEX_LLAVE_ALFANUMERICO = /^@\S+$/;
+/**
+ * Espacios de cualquier tipo, incluidos los invisibles (ancho cero, BOM) que suelen venir al copiar
+ * desde un chat o un PDF. Ninguna llave puede tenerlos.
+ */
+const REGEX_ESPACIOS = /[\s​-‍⁠﻿]/;
+const REGEX_ESPACIOS_GLOBAL = /[\s​-‍⁠﻿]+/g;
 
 export function opcionTipoLlaveRegistro(tipo: unknown): OpcionTipoLlaveRegistro | undefined {
   return TIPOS_LLAVE_REGISTRO.find(o => o.value === tipo);
@@ -117,20 +123,20 @@ export function normalizarLlaveRegistro(tipo: TipoLlaveRegistro | null, valor: u
 }
 
 /**
- * Limpia lo que el usuario escribe o pega en la llave, para que no pueda ingresar caracteres no permitidos:
+ * Limpia lo que el usuario escribe o pega en la llave, para que no pueda ingresar caracteres no permitidos.
+ * Ningún tipo admite espacios: se quitan al escribir o pegar.
  *   - Documento de identidad: solo números.
  *   - Celular: solo números, el primero debe ser 3 y máximo 10 dígitos.
- *   - Alfanumérico: siempre inicia con @ (se agrega si el usuario no lo escribe).
- * Los demás tipos se dejan como vienen (los cubre el validador).
+ *   - Correo: sin espacios (el formato lo cubre el validador).
+ *   - Alfanumérico: sin espacios y siempre inicia con @ (se agrega si el usuario no lo escribe).
  */
 export function limpiarLlaveAlEscribir(tipo: TipoLlaveRegistro | null, valor: unknown): string {
-  const texto = (valor ?? '').toString();
+  const texto = (valor ?? '').toString().replace(REGEX_ESPACIOS_GLOBAL, '');
   if (tipo === 'IDENTIFICACION') return texto.replace(/\D/g, '');
   if (tipo === 'CELULAR') return texto.replace(/\D/g, '').replace(/^[^3]+/, '').slice(0, 10);
   if (tipo === 'ALFANUMERICO') {
-    const sinEspaciosIniciales = texto.trimStart();
-    if (!sinEspaciosIniciales) return '';
-    return sinEspaciosIniciales.startsWith('@') ? sinEspaciosIniciales : '@' + sinEspaciosIniciales;
+    if (!texto) return '';
+    return texto.startsWith('@') ? texto : '@' + texto;
   }
   return texto;
 }
@@ -148,12 +154,13 @@ export const validadorNombreCompleto: ValidatorFn = (
 
 /**
  * Formato de la llave según el tipo. Vacía no marca error (lo cubre `required`).
- * Errores: llaveIdentificacion, llaveCelular, llaveCorreo, llaveAlfanumerico, maxlength.
+ * Errores: llaveEspacios, llaveIdentificacion, llaveCelular, llaveCorreo, llaveAlfanumerico, maxlength.
  */
 export function validadorLlaveRegistro(tipo: TipoLlaveRegistro | null): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {
     const llave = normalizarLlaveRegistro(tipo, control.value);
     if (!llave || !tipo) return null;
+    if (REGEX_ESPACIOS.test(llave)) return { llaveEspacios: true };
     if (llave.length > LONGITUD_MAXIMA_LLAVE) {
       return { maxlength: { requiredLength: LONGITUD_MAXIMA_LLAVE, actualLength: llave.length } };
     }
@@ -175,6 +182,7 @@ export function validadorLlaveRegistro(tipo: TipoLlaveRegistro | null): Validato
 export function mensajeErrorLlaveRegistro(errores: ValidationErrors | null | undefined): string | null {
   if (!errores) return null;
   if (errores['required']) return 'La llave es obligatoria.';
+  if (errores['llaveEspacios']) return 'La llave no puede contener espacios.';
   if (errores['llaveIdentificacion']) return 'El documento de identidad debe ser numérico.';
   if (errores['llaveCelular']) return 'El celular debe tener 10 dígitos y empezar por 3.';
   if (errores['llaveCorreo']) return 'Ingrese un correo válido (ej: usuario@dominio.com).';
