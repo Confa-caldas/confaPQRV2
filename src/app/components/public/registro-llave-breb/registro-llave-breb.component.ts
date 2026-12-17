@@ -1,7 +1,7 @@
 import { Component, ElementRef, OnDestroy, OnInit } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
-import { Subscription } from 'rxjs';
+import { Subscription, TimeoutError, fromEvent, timeout } from 'rxjs';
 import { RegistroLlaveBrebService } from '../../../services/registro-llave-breb.service';
 import { RegistroLlaveBrebPayload } from '../../../models/registro-llave-breb.interface';
 import {
@@ -30,6 +30,16 @@ const CAMPOS_TEXTO = ['numero_documento', 'confirmar_documento', 'nombres_apelli
 /** Nombre de la pestaña del navegador mientras se está en este formulario. */
 const TITULO_PESTANA = 'Registro de llave Bre-B | Confa';
 
+/** Tiempo máximo de espera del envío (incluye los reintentos del interceptor) antes de avisar. */
+const TIEMPO_MAXIMO_ENVIO_MS = 30000;
+
+const MENSAJE_SIN_CONEXION =
+  'No tienes conexión a internet. Revisa tus datos móviles o Wi-Fi e inténtalo de nuevo; lo que escribiste no se ha borrado.';
+const MENSAJE_CONEXION_LENTA =
+  'La conexión está muy lenta y no recibimos respuesta. Inténtalo de nuevo; lo que escribiste no se ha borrado.';
+const MENSAJE_ERROR_SERVIDOR =
+  'No fue posible guardar el registro en este momento. Inténtalo de nuevo en unos minutos.';
+
 interface RegistroExitoso {
   tipo_documento: string;
   numero_documento: string;
@@ -52,6 +62,8 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
   formulario: FormGroup;
   enviando = false;
   mensajeError = '';
+  /** True mientras el navegador reporta que no hay conexión (se muestra un aviso arriba). */
+  sinConexion = typeof navigator !== 'undefined' && navigator.onLine === false;
   registroExitoso: RegistroExitoso | null = null;
 
   private subscripciones = new Subscription();
@@ -91,6 +103,15 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
     // Nombre propio en la pestaña solo para este formulario; al salir se restaura el anterior.
     this.tituloAnterior = this.title.getTitle();
     this.title.setTitle(TITULO_PESTANA);
+
+    // Aviso de conexión: se muestra al perderla y se quita al volver (con el error de envío, si era por eso).
+    this.subscripciones.add(fromEvent(window, 'offline').subscribe(() => (this.sinConexion = true)));
+    this.subscripciones.add(
+      fromEvent(window, 'online').subscribe(() => {
+        this.sinConexion = false;
+        if (this.mensajeError === MENSAJE_SIN_CONEXION) this.mensajeError = '';
+      })
+    );
 
     this.subscripciones.add(
       this.formulario
@@ -222,6 +243,12 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
       this.irAlPrimerError();
       return;
     }
+    // Sin conexión no se intenta el envío: se avisa de inmediato y se conserva lo diligenciado.
+    if (navigator.onLine === false) {
+      this.sinConexion = true;
+      this.mensajeError = MENSAJE_SIN_CONEXION;
+      return;
+    }
 
     const valores = this.formulario.getRawValue();
     const tipo = valores.tipo_llave as TipoLlaveRegistro;
@@ -235,7 +262,7 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
     };
 
     this.enviando = true;
-    this.registroLlaveBrebService.registrar(payload).subscribe({
+    this.registroLlaveBrebService.registrar(payload).pipe(timeout(TIEMPO_MAXIMO_ENVIO_MS)).subscribe({
       next: respuesta => {
         this.enviando = false;
         if (respuesta?.code === 200 && respuesta.data) {
@@ -250,13 +277,20 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
         } else if (respuesta?.code === 400 || respuesta?.code === 409 || respuesta?.code === 429) {
           this.mensajeError = respuesta.message;
         } else {
-          this.mensajeError = 'No fue posible guardar el registro. Intente nuevamente.';
+          this.mensajeError = MENSAJE_ERROR_SERVIDOR;
         }
       },
-      error: () => {
+      // El interceptor oculta el estado HTTP, así que la causa se deduce del navegador.
+      error: (error: unknown) => {
         this.enviando = false;
-        this.mensajeError =
-          'No fue posible conectar con el servidor. Verifique su conexión e intente nuevamente.';
+        if (navigator.onLine === false) {
+          this.sinConexion = true;
+          this.mensajeError = MENSAJE_SIN_CONEXION;
+        } else if (error instanceof TimeoutError) {
+          this.mensajeError = MENSAJE_CONEXION_LENTA;
+        } else {
+          this.mensajeError = MENSAJE_ERROR_SERVIDOR;
+        }
       },
     });
   }
