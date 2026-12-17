@@ -113,10 +113,15 @@
   }
 }
 
-// Botón deshabilitado hasta que el formulario esté completo y válido.
+// Mientras se envía, el botón queda deshabilitado.
 :host ::ng-deep .registro-boton:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+// Formulario incompleto: se ve atenuado pero se puede tocar (lleva al primer campo con error).
+:host ::ng-deep .registro-boton--incompleto {
+  opacity: 0.55;
 }
 
 .campo-error {

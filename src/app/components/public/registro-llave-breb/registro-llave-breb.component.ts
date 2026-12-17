@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { RegistroLlaveBrebService } from '../../../services/registro-llave-breb.service';
@@ -51,7 +51,8 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
 
   constructor(
     private fb: FormBuilder,
-    private registroLlaveBrebService: RegistroLlaveBrebService
+    private registroLlaveBrebService: RegistroLlaveBrebService,
+    private elementRef: ElementRef<HTMLElement>
   ) {
     this.formulario = this.fb.group({
       tipo_documento: [TIPO_DOCUMENTO_POR_DEFECTO as TipoDocumentoRegistro | null, Validators.required],
@@ -201,8 +202,10 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
 
   registrar(): void {
     this.mensajeError = '';
-    if (this.formulario.invalid || this.enviando) {
+    if (this.enviando) return;
+    if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
+      this.irAlPrimerError();
       return;
     }
 
@@ -256,6 +259,27 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
       llave: '',
       confirmar_llave: '',
       sitio_web: '',
+    });
+  }
+
+  /**
+   * Lleva la pantalla al primer campo con error (en el orden en que aparecen) y lo enfoca.
+   * En el celular el campo con el problema suele estar fuera de la pantalla.
+   */
+  private irAlPrimerError(): void {
+    // Se espera un ciclo para que Angular pinte los errores recién marcados.
+    setTimeout(() => {
+      const formulario = this.elementRef.nativeElement.querySelector('form');
+      const control = formulario?.querySelector<HTMLElement>(
+        'input.ng-invalid:not([disabled]), p-dropdown.ng-invalid'
+      );
+      if (!control) return;
+      (control.closest('.campo') ?? control).scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const enfocable =
+        control.tagName === 'INPUT'
+          ? control
+          : control.querySelector<HTMLElement>('input, [tabindex]:not([tabindex="-1"])');
+      enfocable?.focus({ preventScroll: true });
     });
   }
 
