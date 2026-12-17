@@ -48,6 +48,13 @@
       </p>
 
       <form [formGroup]="formulario" (ngSubmit)="registrar()" novalidate autocomplete="off">
+        <!-- Región siempre presente para que el lector de pantalla anuncie al perder la conexión. -->
+        <div role="status" aria-live="polite">
+          <div class="registro-sin-conexion" *ngIf="sinConexion">
+            <i class="pi pi-wifi" aria-hidden="true"></i>
+            <span><strong>Sin conexión a internet.</strong> Puedes seguir llenando el formulario y enviarlo cuando vuelva la señal.</span>
+          </div>
+        </div>
         <div class="campo">
           <label for="tipo_documento" id="etiqueta_tipo_documento">Tipo de documento <span class="obligatorio">*</span></label>
           <p-dropdown
