@@ -92,7 +92,10 @@
         </div>
         <div class="campo">
           <label for="tipo_documento" id="etiqueta_tipo_documento">Tipo de documento <span class="obligatorio">*</span></label>
+          <!-- Pantalla táctil: selector nativo (rueda en iPhone, lista del sistema en Android).
+               Con mouse: el p-dropdown de PrimeNG. Los dos usan el mismo control del formulario. -->
           <p-dropdown
+            *ngIf="!usarSelectorNativo; else selectorNativo"
             inputId="tipo_documento"
             ariaLabelledBy="etiqueta_tipo_documento"
             formControlName="tipo_documento"
@@ -102,6 +105,20 @@
             placeholder="Seleccione el tipo de documento"
             appendTo="body"
             styleClass="campo-dropdown"></p-dropdown>
+          <ng-template #selectorNativo>
+            <div class="campo-select">
+              <select
+                id="tipo_documento"
+                formControlName="tipo_documento"
+                [class.campo-select--error]="invalido('tipo_documento')"
+                [attr.aria-invalid]="invalido('tipo_documento')"
+                aria-describedby="error_tipo_documento">
+                <option [ngValue]="null" disabled hidden>Seleccione el tipo de documento</option>
+                <option *ngFor="let opcion of tiposDocumento" [ngValue]="opcion.value">{{ opcion.label }}</option>
+              </select>
+              <i class="pi pi-chevron-down campo-select__flecha" aria-hidden="true"></i>
+            </div>
+          </ng-template>
           <small
             id="error_tipo_documento"
             class="campo-error"
