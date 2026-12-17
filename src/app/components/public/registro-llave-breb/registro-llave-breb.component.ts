@@ -1,7 +1,7 @@
 import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
-import { Subscription, TimeoutError, fromEvent, timeout } from 'rxjs';
+import { Subscription, TimeoutError, fromEvent, merge, timeout } from 'rxjs';
 import { RegistroLlaveBrebService } from '../../../services/registro-llave-breb.service';
 import { RegistroLlaveBrebPayload } from '../../../models/registro-llave-breb.interface';
 import {
@@ -67,6 +67,8 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
   /** True mientras el navegador reporta que no hay conexión (se muestra un aviso arriba). */
   sinConexion = typeof navigator !== 'undefined' && navigator.onLine === false;
   registroExitoso: RegistroExitoso | null = null;
+  /** El servidor respondió 409: ese documento ya tiene una llave registrada. */
+  documentoYaRegistrado = false;
   /**
    * Pantalla táctil (celular/tableta) → selector nativo del sistema para el tipo de documento.
    * Con mouse → p-dropdown de PrimeNG, que permite dar estilo a la lista desplegada.
@@ -152,6 +154,13 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
       this.formulario
         .get('tipo_documento')!
         .valueChanges.subscribe(() => this.formulario.get('numero_documento')!.updateValueAndValidity())
+    );
+    // El aviso de "documento ya registrado" se refiere al documento enviado: si se cambia, se quita.
+    this.subscripciones.add(
+      merge(
+        this.formulario.get('tipo_documento')!.valueChanges,
+        this.formulario.get('numero_documento')!.valueChanges
+      ).subscribe(() => (this.documentoYaRegistrado = false))
     );
     // Al cambiar el número se habilita/revalida su confirmación y, si la llave es el documento,
     // la llave se mantiene igual al número.
@@ -284,6 +293,7 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
 
   registrar(): void {
     this.mensajeError = '';
+    this.documentoYaRegistrado = false;
     if (this.enviando) return;
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
@@ -321,7 +331,9 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
             llave: payload.llave,
           };
           window.scrollTo({ top: 0, behavior: 'smooth' });
-        } else if (respuesta?.code === 400 || respuesta?.code === 409 || respuesta?.code === 429) {
+        } else if (respuesta?.code === 409) {
+          this.documentoYaRegistrado = true;
+        } else if (respuesta?.code === 400 || respuesta?.code === 429) {
           this.mensajeError = respuesta.message;
         } else {
           this.mensajeError = MENSAJE_ERROR_SERVIDOR;
