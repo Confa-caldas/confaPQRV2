@@ -123,6 +123,9 @@
             id="nombres_apellidos"
             pInputText
             autocomplete="name"
+            autocapitalize="words"
+            autocorrect="off"
+            spellcheck="false"
             [maxlength]="longitudMaximaNombre"
             formControlName="nombres_apellidos"
             placeholder="Nombre completo"
@@ -158,6 +161,7 @@
             [class.campo-coincide]="estadoLlave === 'valida'"
             [class.campo-no-coincide]="estadoLlave === 'invalida'"
             autocapitalize="off"
+            autocorrect="off"
             spellcheck="false"
             [attr.inputmode]="opcionTipoSeleccionado?.inputmode || 'text'"
             [attr.maxlength]="opcionTipoSeleccionado?.maxlength || 250"
@@ -200,6 +204,7 @@
             [class.campo-no-coincide]="estadoConfirmacion === 'no-coincide'"
             autocomplete="off"
             autocapitalize="off"
+            autocorrect="off"
             spellcheck="false"
             [attr.inputmode]="opcionTipoSeleccionado?.inputmode || 'text'"
             [attr.maxlength]="opcionTipoSeleccionado?.maxlength || 250"
@@ -243,13 +248,14 @@
           <span>{{ mensajeError }}</span>
         </div>
 
+        <!-- Se ve atenuado mientras falte algo, pero se puede tocar: lleva al primer campo con error. -->
         <p-button
           type="submit"
           label="Registrar llave"
           icon="pi pi-send"
-          styleClass="registro-boton"
+          [styleClass]="formulario.invalid ? 'registro-boton registro-boton--incompleto' : 'registro-boton'"
           [loading]="enviando"
-          [disabled]="enviando || formulario.invalid"></p-button>
+          [disabled]="enviando"></p-button>
       </form>
     </ng-template>
   </div>
