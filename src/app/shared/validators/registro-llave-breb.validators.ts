@@ -29,6 +29,48 @@ export function nombreTipoDocumentoRegistro(tipo: unknown): string {
   return TIPOS_DOCUMENTO_REGISTRO.find(o => o.value === tipo)?.label ?? String(tipo ?? '');
 }
 
+/**
+ * Cantidad de dígitos permitida por tipo de documento (Registraduría; la CE no tiene norma publicada).
+ *   CC: 6 a 10 (las antiguas conservan su número; las nuevas son NUIP de 10).
+ *   TI y RC: NUIP de 10, o NIP de 11 de quienes se registraron antes de 2003.
+ *   CE: Migración Colombia no publica la longitud; rango amplio a propósito.
+ */
+export interface LongitudDocumento {
+  min: number;
+  max: number;
+  /** Mensaje de error cuando el número no cumple el rango. */
+  mensaje: string;
+}
+
+export const LONGITUD_DOCUMENTO: Record<TipoDocumentoRegistro, LongitudDocumento> = {
+  CC: { min: 6, max: 10, mensaje: 'La cédula de ciudadanía debe tener entre 6 y 10 dígitos.' },
+  CE: { min: 3, max: 10, mensaje: 'La cédula de extranjería debe tener entre 3 y 10 dígitos.' },
+  TI: { min: 10, max: 11, mensaje: 'La tarjeta de identidad debe tener 10 u 11 dígitos.' },
+  RC: { min: 10, max: 11, mensaje: 'El registro civil debe tener 10 u 11 dígitos.' },
+};
+
+/** Rango cuando aún no hay tipo seleccionado: el más amplio de todos. */
+const LONGITUD_DOCUMENTO_SIN_TIPO: LongitudDocumento = {
+  min: 3,
+  max: 11,
+  mensaje: 'El número de documento debe tener entre 3 y 11 dígitos.',
+};
+
+export function longitudDocumentoRegistro(tipo: unknown): LongitudDocumento {
+  return LONGITUD_DOCUMENTO[tipo as TipoDocumentoRegistro] ?? LONGITUD_DOCUMENTO_SIN_TIPO;
+}
+
+/** Número de documento: solo dígitos y longitud según el tipo de documento que devuelva `obtenerTipo`. */
+export function validadorNumeroDocumento(obtenerTipo: () => unknown): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const valor = (control.value ?? '').toString();
+    if (!valor) return null; // de lo vacío se encarga required
+    if (!/^[0-9]+$/.test(valor)) return { documentoNumerico: true };
+    const { min, max } = longitudDocumentoRegistro(obtenerTipo());
+    return valor.length < min || valor.length > max ? { longitudDocumento: { min, max } } : null;
+  };
+}
+
 export type TipoLlaveRegistro = 'IDENTIFICACION' | 'CELULAR' | 'CORREO' | 'ALFANUMERICO';
 
 /** Estados de validación para el filtro de la consulta interna. Hoy todo registro inicia en PENDIENTE. */
@@ -100,7 +142,6 @@ export const TIPOS_LLAVE_REGISTRO: OpcionTipoLlaveRegistro[] = [
   },
 ];
 
-export const REGEX_DOCUMENTO = /^[0-9]{3,15}$/;
 export const REGEX_NOMBRE = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' .-]+$/;
 const REGEX_LLAVE_IDENTIFICACION = /^[0-9]+$/;
 const REGEX_LLAVE_CELULAR = /^3[0-9]{9}$/;
