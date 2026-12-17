@@ -65,6 +65,12 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
   /** True mientras el navegador reporta que no hay conexión (se muestra un aviso arriba). */
   sinConexion = typeof navigator !== 'undefined' && navigator.onLine === false;
   registroExitoso: RegistroExitoso | null = null;
+  /**
+   * Pantalla táctil (celular/tableta) → selector nativo del sistema para el tipo de documento.
+   * Con mouse → p-dropdown de PrimeNG, que permite dar estilo a la lista desplegada.
+   */
+  readonly usarSelectorNativo =
+    typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
   /** Ventana de ayuda con la explicación de los tipos de llave. */
   ayudaLlaveAbierta = false;
 
@@ -353,12 +359,12 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
     setTimeout(() => {
       const formulario = this.elementRef.nativeElement.querySelector('form');
       const control = formulario?.querySelector<HTMLElement>(
-        'input.ng-invalid:not([disabled]), p-dropdown.ng-invalid'
+        'input.ng-invalid:not([disabled]), select.ng-invalid, p-dropdown.ng-invalid'
       );
       if (!control) return;
       (control.closest('.campo') ?? control).scrollIntoView({ behavior: 'smooth', block: 'center' });
       const enfocable =
-        control.tagName === 'INPUT'
+        control.tagName === 'INPUT' || control.tagName === 'SELECT'
           ? control
           : control.querySelector<HTMLElement>('input, [tabindex]:not([tabindex="-1"])');
       enfocable?.focus({ preventScroll: true });
