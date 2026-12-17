@@ -51,12 +51,18 @@ export interface OpcionTipoLlaveRegistro {
   maxlength: number;
   /** Teclado sugerido en el celular. */
   inputmode: 'numeric' | 'email' | 'text';
+  /** Texto corto del botón de selección en el formulario. */
+  etiquetaCorta: string;
+  /** Ícono (PrimeIcons) del botón de selección. */
+  icono: string;
 }
 
 export const TIPOS_LLAVE_REGISTRO: OpcionTipoLlaveRegistro[] = [
   {
     value: 'IDENTIFICACION',
     label: 'Documento de identidad',
+    etiquetaCorta: 'Documento',
+    icono: 'pi-id-card',
     placeholder: 'Primero ingrese el número de documento',
     ayuda: 'Se toma del número de documento ingresado.',
     maxlength: LONGITUD_MAXIMA_LLAVE,
@@ -65,6 +71,8 @@ export const TIPOS_LLAVE_REGISTRO: OpcionTipoLlaveRegistro[] = [
   {
     value: 'CELULAR',
     label: 'Celular',
+    etiquetaCorta: 'Celular',
+    icono: 'pi-mobile',
     placeholder: 'Ej: 3001234567',
     ayuda: '10 dígitos, debe iniciar por 3.',
     maxlength: 10,
@@ -73,6 +81,8 @@ export const TIPOS_LLAVE_REGISTRO: OpcionTipoLlaveRegistro[] = [
   {
     value: 'CORREO',
     label: 'Correo',
+    etiquetaCorta: 'Correo',
+    icono: 'pi-envelope',
     placeholder: 'Ej: usuario@dominio.com',
     ayuda: 'Correo electrónico válido (usuario@dominio.com).',
     maxlength: LONGITUD_MAXIMA_LLAVE,
@@ -81,6 +91,8 @@ export const TIPOS_LLAVE_REGISTRO: OpcionTipoLlaveRegistro[] = [
   {
     value: 'ALFANUMERICO',
     label: 'Alfanumérico',
+    etiquetaCorta: 'Alfanumérica',
+    icono: 'pi-at',
     placeholder: 'Ej: @mi.llave',
     ayuda: 'Debe iniciar obligatoriamente con @ (se agrega automáticamente) y no puede tener espacios.',
     maxlength: LONGITUD_MAXIMA_LLAVE,

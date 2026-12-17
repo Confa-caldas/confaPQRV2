@@ -40,7 +40,8 @@
 
     <!-- Formulario -->
     <ng-template #formularioRegistro>
-      <h1 class="registro-titulo">Registro de llave Bre-B</h1>
+      <!-- En celular se oculta a la vista (el encabezado ya lo muestra), pero lo siguen leyendo los lectores de pantalla. -->
+      <h1 class="registro-titulo registro-titulo--formulario">Registro de llave Bre-B</h1>
       <p class="registro-texto">
         Diligencia tus datos y la llave Bre-B en la que deseas recibir tus pagos. Los campos con
         <span class="obligatorio">*</span> son obligatorios.
@@ -48,9 +49,10 @@
 
       <form [formGroup]="formulario" (ngSubmit)="registrar()" novalidate autocomplete="off">
         <div class="campo">
-          <label for="tipo_documento">Tipo de documento <span class="obligatorio">*</span></label>
+          <label for="tipo_documento" id="etiqueta_tipo_documento">Tipo de documento <span class="obligatorio">*</span></label>
           <p-dropdown
             inputId="tipo_documento"
+            ariaLabelledBy="etiqueta_tipo_documento"
             formControlName="tipo_documento"
             [options]="tiposDocumento"
             optionLabel="label"
@@ -58,7 +60,11 @@
             placeholder="Seleccione el tipo de documento"
             appendTo="body"
             styleClass="campo-dropdown"></p-dropdown>
-          <small class="campo-error" *ngIf="invalido('tipo_documento')">Seleccione el tipo de documento.</small>
+          <small
+            id="error_tipo_documento"
+            class="campo-error"
+            [class.campo-error--activo]="invalido('tipo_documento')"
+            aria-live="polite">{{ invalido('tipo_documento') ? 'Seleccione el tipo de documento.' : '' }}</small>
         </div>
 
         <div class="campo">
@@ -83,9 +89,11 @@
               title="Número de documento confirmado"
               aria-label="Número de documento confirmado"></i>
           </div>
-          <small id="error_numero_documento" class="campo-error" *ngIf="invalido('numero_documento')">
-            {{ mensajeErrorDocumento }}
-          </small>
+          <small
+            id="error_numero_documento"
+            class="campo-error"
+            [class.campo-error--activo]="invalido('numero_documento')"
+            aria-live="polite">{{ invalido('numero_documento') ? mensajeErrorDocumento : '' }}</small>
         </div>
 
         <div class="campo">
@@ -102,7 +110,7 @@
               [class.campo-coincide]="estadoConfirmacionDocumento === 'coincide'"
               [class.campo-no-coincide]="estadoConfirmacionDocumento === 'no-coincide'"
               autocomplete="off"
-              placeholder="Escriba nuevamente el número de documento"
+              placeholder="Repita el número de documento"
               [attr.aria-invalid]="invalido('confirmar_documento')"
               aria-describedby="ayuda_confirmar_documento error_confirmar_documento"
               (paste)="bloquearPortapapeles($event)"
@@ -126,9 +134,11 @@
             *ngIf="estadoConfirmacionDocumento !== 'coincide' && !invalido('confirmar_documento')">
             Digítelo de nuevo; no se permite pegar.
           </small>
-          <small id="error_confirmar_documento" class="campo-error" *ngIf="invalido('confirmar_documento')">
-            {{ mensajeErrorConfirmacionDocumento }}
-          </small>
+          <small
+            id="error_confirmar_documento"
+            class="campo-error"
+            [class.campo-error--activo]="invalido('confirmar_documento')"
+            aria-live="polite">{{ invalido('confirmar_documento') ? mensajeErrorConfirmacionDocumento : '' }}</small>
         </div>
 
         <div class="campo">
@@ -147,23 +157,37 @@
             placeholder="Nombre completo"
             [attr.aria-invalid]="invalido('nombres_apellidos')"
             aria-describedby="error_nombres_apellidos" />
-          <small id="error_nombres_apellidos" class="campo-error" *ngIf="invalido('nombres_apellidos')">
-            {{ mensajeErrorNombre }}
-          </small>
+          <small
+            id="error_nombres_apellidos"
+            class="campo-error"
+            [class.campo-error--activo]="invalido('nombres_apellidos')"
+            aria-live="polite">{{ invalido('nombres_apellidos') ? mensajeErrorNombre : '' }}</small>
         </div>
 
+        <!-- Tipo de llave: botones grandes (radios nativos con estilo de botón: funcionan con flechas y lector de pantalla). -->
         <div class="campo">
-          <label for="tipo_llave">Tipo de llave <span class="obligatorio">*</span></label>
-          <p-dropdown
-            inputId="tipo_llave"
-            formControlName="tipo_llave"
-            [options]="tiposLlave"
-            optionLabel="label"
-            optionValue="value"
-            placeholder="Seleccione el tipo de llave"
-            appendTo="body"
-            styleClass="campo-dropdown"></p-dropdown>
-          <small class="campo-error" *ngIf="invalido('tipo_llave')">Seleccione el tipo de llave.</small>
+          <span class="campo-etiqueta" id="etiqueta_tipo_llave">Tipo de llave <span class="obligatorio">*</span></span>
+          <div
+            class="opciones-llave"
+            role="radiogroup"
+            aria-labelledby="etiqueta_tipo_llave"
+            aria-describedby="error_tipo_llave"
+            [attr.aria-invalid]="invalido('tipo_llave')">
+            <label
+              *ngFor="let opcion of tiposLlave"
+              class="opcion-llave"
+              [class.opcion-llave--seleccionada]="formulario.get('tipo_llave')?.value === opcion.value"
+              [class.opcion-llave--error]="invalido('tipo_llave')">
+              <input type="radio" name="tipo_llave" formControlName="tipo_llave" [value]="opcion.value" />
+              <i class="pi {{ opcion.icono }}" aria-hidden="true"></i>
+              <span>{{ opcion.etiquetaCorta }}</span>
+            </label>
+          </div>
+          <small
+            id="error_tipo_llave"
+            class="campo-error"
+            [class.campo-error--activo]="invalido('tipo_llave')"
+            aria-live="polite">{{ invalido('tipo_llave') ? 'Seleccione el tipo de llave.' : '' }}</small>
         </div>
 
         <div class="campo">
@@ -205,9 +229,11 @@
             *ngIf="opcionTipoSeleccionado && estadoLlave !== 'valida' && !invalido('llave')">
             {{ opcionTipoSeleccionado.ayuda }}
           </small>
-          <small id="error_llave" class="campo-error" *ngIf="invalido('llave')">
-            {{ mensajeErrorLlave }}
-          </small>
+          <small
+            id="error_llave"
+            class="campo-error"
+            [class.campo-error--activo]="invalido('llave')"
+            aria-live="polite">{{ invalido('llave') ? mensajeErrorLlave : '' }}</small>
         </div>
 
         <!-- Si la llave es el documento no se pide: el documento ya se confirmó arriba. -->
@@ -252,9 +278,11 @@
             *ngIf="estadoConfirmacion !== 'coincide' && !invalido('confirmar_llave')">
             Digítela de nuevo; no se permite pegar.
           </small>
-          <small id="error_confirmar_llave" class="campo-error" *ngIf="invalido('confirmar_llave')">
-            {{ mensajeErrorConfirmacion }}
-          </small>
+          <small
+            id="error_confirmar_llave"
+            class="campo-error"
+            [class.campo-error--activo]="invalido('confirmar_llave')"
+            aria-live="polite">{{ invalido('confirmar_llave') ? mensajeErrorConfirmacion : '' }}</small>
         </div>
 
         <!-- Campo trampa para bots: oculto para las personas y los lectores de pantalla. -->
