@@ -56,6 +56,11 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
     this.formulario = this.fb.group({
       tipo_documento: [TIPO_DOCUMENTO_POR_DEFECTO as TipoDocumentoRegistro | null, Validators.required],
       numero_documento: ['', [Validators.required, Validators.pattern(REGEX_DOCUMENTO)]],
+      // Se habilita cuando el número tiene valor; se debe digitar (no se permite pegar). No se envía al servidor.
+      confirmar_documento: [
+        { value: '', disabled: true },
+        [Validators.required, (control: AbstractControl) => this.validarConfirmacionDocumento(control)],
+      ],
       nombres_apellidos: [
         '',
         [Validators.required, Validators.maxLength(LONGITUD_MAXIMA_NOMBRE), validadorNombreCompleto],
@@ -90,10 +95,22 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
         .get('confirmar_llave')!
         .valueChanges.subscribe(valor => this.limpiarControl('confirmar_llave', valor))
     );
-    // Si la llave es el documento, se mantiene igual al Número de documento aunque este cambie.
+    // Al cambiar el número se habilita/revalida su confirmación y, si la llave es el documento,
+    // la llave se mantiene igual al número.
     this.subscripciones.add(
-      this.formulario.get('numero_documento')!.valueChanges.subscribe(() => {
+      this.formulario.get('numero_documento')!.valueChanges.subscribe(valor => {
+        this.actualizarConfirmacionDocumento(valor);
         if (this.esLlaveDocumento) this.copiarDocumentoALlave();
+      })
+    );
+    // La confirmación del documento solo admite números.
+    this.subscripciones.add(
+      this.formulario.get('confirmar_documento')!.valueChanges.subscribe(valor => {
+        const texto = (valor ?? '').toString();
+        const limpio = texto.replace(/\D/g, '');
+        if (limpio !== texto) {
+          this.formulario.get('confirmar_documento')!.setValue(limpio, { emitEvent: false });
+        }
       })
     );
   }
@@ -126,6 +143,25 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
     const errores = this.formulario.get('numero_documento')?.errors;
     if (errores?.['required']) return 'El número de documento es obligatorio.';
     if (errores?.['pattern']) return 'Solo números, entre 3 y 15 dígitos.';
+    return '';
+  }
+
+  /** Indicador junto a la confirmación del documento: chulo verde, X roja o null si está vacía. */
+  get estadoConfirmacionDocumento(): 'coincide' | 'no-coincide' | null {
+    const confirmar = this.formulario.get('confirmar_documento');
+    if (!confirmar || confirmar.disabled || !confirmar.value) return null;
+    return confirmar.hasError('confirmacionDocumento') ? 'no-coincide' : 'coincide';
+  }
+
+  /** Chulo verde en el Número de documento: es válido y coincide con su confirmación. */
+  get documentoConfirmado(): boolean {
+    return !!this.formulario.get('numero_documento')?.valid && this.estadoConfirmacionDocumento === 'coincide';
+  }
+
+  get mensajeErrorConfirmacionDocumento(): string {
+    const errores = this.formulario.get('confirmar_documento')?.errors;
+    if (errores?.['required']) return 'Confirme el número de documento.';
+    if (errores?.['confirmacionDocumento']) return 'Los números de documento no coinciden.';
     return '';
   }
 
@@ -214,6 +250,7 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
     this.formulario.reset({
       tipo_documento: TIPO_DOCUMENTO_POR_DEFECTO,
       numero_documento: '',
+      confirmar_documento: '',
       nombres_apellidos: '',
       tipo_llave: null,
       llave: '',
@@ -232,10 +269,13 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
     return limpio;
   }
 
-  /** La confirmación solo se habilita con la llave diligenciada y se revalida cuando la llave cambia. */
+  /**
+   * La confirmación solo se habilita con la llave diligenciada y se revalida cuando la llave cambia.
+   * Si la llave es el documento, no se pide: el documento ya se confirmó en su propio campo.
+   */
   private actualizarConfirmacion(llave: string): void {
     const confirmar = this.formulario.get('confirmar_llave')!;
-    if (!llave) {
+    if (!llave || this.esLlaveDocumento) {
       if (confirmar.enabled || confirmar.value) {
         confirmar.reset('', { emitEvent: false });
         confirmar.disable({ emitEvent: false });
@@ -244,6 +284,27 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
     }
     if (confirmar.disabled) confirmar.enable({ emitEvent: false });
     confirmar.updateValueAndValidity({ emitEvent: false });
+  }
+
+  /** La confirmación del documento se habilita con el número diligenciado y se revalida si el número cambia. */
+  private actualizarConfirmacionDocumento(documento: unknown): void {
+    const confirmar = this.formulario.get('confirmar_documento')!;
+    if (!(documento ?? '').toString().trim()) {
+      if (confirmar.enabled || confirmar.value) {
+        confirmar.reset('', { emitEvent: false });
+        confirmar.disable({ emitEvent: false });
+      }
+      return;
+    }
+    if (confirmar.disabled) confirmar.enable({ emitEvent: false });
+    confirmar.updateValueAndValidity({ emitEvent: false });
+  }
+
+  private validarConfirmacionDocumento(control: AbstractControl): ValidationErrors | null {
+    const confirmacion = (control.value ?? '').toString().replace(/\s+/g, '');
+    if (!confirmacion) return null; // vacío lo cubre required
+    const documento = (this.formulario?.get('numero_documento')?.value ?? '').toString().replace(/\s+/g, '');
+    return documento === confirmacion ? null : { confirmacionDocumento: true };
   }
 
   private validarConfirmacion(control: AbstractControl): ValidationErrors | null {
