@@ -95,6 +95,100 @@
     color: $color-text-black;
     margin-bottom: 6px;
   }
+
+  // Etiqueta + ícono de ayuda en la misma línea.
+  .campo-encabezado {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 6px;
+
+    .campo-etiqueta {
+      margin-bottom: 0;
+    }
+  }
+}
+
+// Ícono de información: área táctil de 36px aunque el ícono se vea pequeño.
+.boton-ayuda {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin: -8px 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: $color-title-blue;
+  cursor: pointer;
+
+  .pi {
+    font-size: 1.1rem;
+  }
+
+  &:hover {
+    background: #e8f4fd;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $color-title-blue;
+    outline-offset: 1px;
+  }
+}
+
+// Ventana de ayuda: cualquier toque (fondo o ventana) la cierra.
+.ayuda-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+.ayuda-dialogo {
+  width: 100%;
+  max-width: 480px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  color: $color-text-black;
+  font-size: 0.9rem;
+  line-height: 1.4;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.ayuda-titulo {
+  font-family: $font-medium;
+  color: $color-text-black;
+  margin: 0 0 12px;
+}
+
+.ayuda-lista {
+  margin: 0;
+  padding-left: 18px;
+
+  li + li {
+    margin-top: 10px;
+  }
+}
+
+.ayuda-cerrar {
+  margin: 16px 0 0;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #6b6b6b;
 }
 
 // Tipo de llave: 4 botones en una fila (escritorio) o 2x2 (celular).

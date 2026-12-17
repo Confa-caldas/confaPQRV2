@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
 import { Subscription, TimeoutError, fromEvent, timeout } from 'rxjs';
@@ -65,6 +65,11 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
   /** True mientras el navegador reporta que no hay conexión (se muestra un aviso arriba). */
   sinConexion = typeof navigator !== 'undefined' && navigator.onLine === false;
   registroExitoso: RegistroExitoso | null = null;
+  /** Ventana de ayuda con la explicación de los tipos de llave. */
+  ayudaLlaveAbierta = false;
+
+  @ViewChild('botonAyudaLlave') private botonAyudaLlave?: ElementRef<HTMLButtonElement>;
+  @ViewChild('dialogoAyudaLlave') private dialogoAyudaLlave?: ElementRef<HTMLElement>;
 
   private subscripciones = new Subscription();
   private tituloAnterior = '';
@@ -153,6 +158,24 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
   /** True si el tipo de llave es Documento de identidad: la llave es de solo lectura. */
   get esLlaveDocumento(): boolean {
     return this.formulario.get('tipo_llave')?.value === 'IDENTIFICACION';
+  }
+
+  /** Abre la ayuda y lleva el foco a ella (para lector de pantalla y teclado). */
+  abrirAyudaLlave(): void {
+    this.ayudaLlaveAbierta = true;
+    setTimeout(() => this.dialogoAyudaLlave?.nativeElement.focus());
+  }
+
+  /** Cierra la ayuda y devuelve el foco al ícono que la abrió. */
+  cerrarAyudaLlave(): void {
+    if (!this.ayudaLlaveAbierta) return;
+    this.ayudaLlaveAbierta = false;
+    setTimeout(() => this.botonAyudaLlave?.nativeElement.focus());
+  }
+
+  @HostListener('document:keydown.escape')
+  alPresionarEscape(): void {
+    this.cerrarAyudaLlave();
   }
 
   /** Evita copiar/cortar la llave y pegar/arrastrar en la confirmación: se debe digitar. */
