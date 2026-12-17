@@ -7,13 +7,14 @@ import { RegistroLlaveBrebPayload } from '../../../models/registro-llave-breb.in
 import {
   LONGITUD_MAXIMA_NOMBRE,
   OpcionTipoLlaveRegistro,
-  REGEX_DOCUMENTO,
+  LongitudDocumento,
   TIPOS_DOCUMENTO_REGISTRO,
   TIPOS_LLAVE_REGISTRO,
   TIPO_DOCUMENTO_POR_DEFECTO,
   TipoDocumentoRegistro,
   TipoLlaveRegistro,
   limpiarLlaveAlEscribir,
+  longitudDocumentoRegistro,
   mensajeErrorLlaveRegistro,
   nombreTipoDocumentoRegistro,
   nombreTipoLlaveRegistro,
@@ -22,6 +23,7 @@ import {
   opcionTipoLlaveRegistro,
   validadorLlaveRegistro,
   validadorNombreCompleto,
+  validadorNumeroDocumento,
 } from '../../../shared/validators/registro-llave-breb.validators';
 
 /** Campos de texto en el orden del formulario, para la tecla "Siguiente" del teclado. */
@@ -88,7 +90,11 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
   ) {
     this.formulario = this.fb.group({
       tipo_documento: [TIPO_DOCUMENTO_POR_DEFECTO as TipoDocumentoRegistro | null, Validators.required],
-      numero_documento: ['', [Validators.required, Validators.pattern(REGEX_DOCUMENTO)]],
+      // La cantidad de dígitos depende del tipo de documento (se revalida al cambiar el tipo).
+      numero_documento: [
+        '',
+        [Validators.required, validadorNumeroDocumento(() => this.formulario?.get('tipo_documento')?.value)],
+      ],
       // Se habilita cuando el número tiene valor; se debe digitar (no se permite pegar). No se envía al servidor.
       confirmar_documento: [
         { value: '', disabled: true },
@@ -140,6 +146,12 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
       this.formulario
         .get('confirmar_llave')!
         .valueChanges.subscribe(valor => this.limpiarControl('confirmar_llave', valor))
+    );
+    // Cada tipo de documento tiene su propio rango de dígitos: al cambiarlo se revalida el número.
+    this.subscripciones.add(
+      this.formulario
+        .get('tipo_documento')!
+        .valueChanges.subscribe(() => this.formulario.get('numero_documento')!.updateValueAndValidity())
     );
     // Al cambiar el número se habilita/revalida su confirmación y, si la llave es el documento,
     // la llave se mantiene igual al número.
@@ -207,8 +219,14 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
   get mensajeErrorDocumento(): string {
     const errores = this.formulario.get('numero_documento')?.errors;
     if (errores?.['required']) return 'El número de documento es obligatorio.';
-    if (errores?.['pattern']) return 'Solo números, entre 3 y 15 dígitos.';
+    if (errores?.['documentoNumerico']) return 'Solo se permiten números.';
+    if (errores?.['longitudDocumento']) return this.longitudDocumento.mensaje;
     return '';
+  }
+
+  /** Rango de dígitos del tipo de documento seleccionado (también limita lo que se puede escribir). */
+  get longitudDocumento(): LongitudDocumento {
+    return longitudDocumentoRegistro(this.formulario.get('tipo_documento')?.value);
   }
 
   /** Indicador junto a la confirmación del documento: chulo verde, X roja o null si está vacía. */

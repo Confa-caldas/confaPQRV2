@@ -134,7 +134,7 @@
               pInputText
               pKeyFilter="int"
               inputmode="numeric"
-              maxlength="15"
+              [attr.maxlength]="longitudDocumento.max"
               formControlName="numero_documento"
               [attr.enterkeyhint]="teclaEnter('numero_documento')"
               (keydown.enter)="siguienteCampo($event)"
@@ -162,7 +162,7 @@
               id="confirmar_documento"
               pInputText
               inputmode="numeric"
-              maxlength="15"
+              [attr.maxlength]="longitudDocumento.max"
               formControlName="confirmar_documento"
               [attr.enterkeyhint]="teclaEnter('confirmar_documento')"
               (keydown.enter)="siguienteCampo($event)"
