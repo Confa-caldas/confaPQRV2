@@ -48,6 +48,41 @@
       </p>
 
       <form [formGroup]="formulario" (ngSubmit)="registrar()" novalidate autocomplete="off">
+        <!-- Ayuda de tipos de llave: se cierra al tocar cualquier parte de la pantalla o con Escape. -->
+        <div class="ayuda-fondo" *ngIf="ayudaLlaveAbierta" (click)="cerrarAyudaLlave()">
+          <div
+            #dialogoAyudaLlave
+            class="ayuda-dialogo"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="titulo_ayuda_llave"
+            tabindex="-1">
+            <p id="titulo_ayuda_llave" class="ayuda-titulo">
+              Los tipos de llave que puede elegir para recibir transferencias o pagos en Bre-B son:
+            </p>
+            <ul class="ayuda-lista">
+              <li>
+                <strong>Número del documento de identidad:</strong> el número de identificación que tenga registrado
+                en la entidad donde tenga su cuenta o depósito electrónico.
+              </li>
+              <li>
+                <strong>Número de celular (nacional):</strong> número de celular que tenga registrado en la entidad
+                donde tenga su cuenta o depósito electrónico.
+              </li>
+              <li>
+                <strong>Correo electrónico:</strong> dirección del correo electrónico que tenga registrada en la
+                entidad donde tenga su cuenta o depósito electrónico.
+              </li>
+              <li>
+                <strong>Identificador alfanumérico:</strong> generado por la entidad donde tenga su cuenta o depósito
+                electrónico relacionada con su propia información. Inicia con el símbolo &#64;, seguido de una
+                combinación de números y/o letras.
+              </li>
+            </ul>
+            <p class="ayuda-cerrar">Toque o haga clic en cualquier parte para cerrar</p>
+          </div>
+        </div>
+
         <!-- Región siempre presente para que el lector de pantalla anuncie al perder la conexión. -->
         <div role="status" aria-live="polite">
           <div class="registro-sin-conexion" *ngIf="sinConexion">
@@ -173,7 +208,18 @@
 
         <!-- Tipo de llave: botones grandes (radios nativos con estilo de botón: funcionan con flechas y lector de pantalla). -->
         <div class="campo">
-          <span class="campo-etiqueta" id="etiqueta_tipo_llave">Tipo de llave <span class="obligatorio">*</span></span>
+          <div class="campo-encabezado">
+            <span class="campo-etiqueta" id="etiqueta_tipo_llave">Tipo de llave <span class="obligatorio">*</span></span>
+            <button
+              #botonAyudaLlave
+              type="button"
+              class="boton-ayuda"
+              aria-haspopup="dialog"
+              aria-label="¿Qué tipos de llave hay?"
+              (click)="abrirAyudaLlave()">
+              <i class="pi pi-info-circle" aria-hidden="true"></i>
+            </button>
+          </div>
           <div
             class="opciones-llave"
             role="radiogroup"
