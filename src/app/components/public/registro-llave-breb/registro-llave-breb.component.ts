@@ -1,5 +1,6 @@
 import { Component, ElementRef, OnDestroy, OnInit } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
+import { Title } from '@angular/platform-browser';
 import { Subscription } from 'rxjs';
 import { RegistroLlaveBrebService } from '../../../services/registro-llave-breb.service';
 import { RegistroLlaveBrebPayload } from '../../../models/registro-llave-breb.interface';
@@ -22,6 +23,12 @@ import {
   validadorLlaveRegistro,
   validadorNombreCompleto,
 } from '../../../shared/validators/registro-llave-breb.validators';
+
+/** Campos de texto en el orden del formulario, para la tecla "Siguiente" del teclado. */
+const CAMPOS_TEXTO = ['numero_documento', 'confirmar_documento', 'nombres_apellidos', 'llave', 'confirmar_llave'];
+
+/** Nombre de la pestaña del navegador mientras se está en este formulario. */
+const TITULO_PESTANA = 'Registro de llave Bre-B | Confa';
 
 interface RegistroExitoso {
   tipo_documento: string;
@@ -48,11 +55,13 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
   registroExitoso: RegistroExitoso | null = null;
 
   private subscripciones = new Subscription();
+  private tituloAnterior = '';
 
   constructor(
     private fb: FormBuilder,
     private registroLlaveBrebService: RegistroLlaveBrebService,
-    private elementRef: ElementRef<HTMLElement>
+    private elementRef: ElementRef<HTMLElement>,
+    private title: Title
   ) {
     this.formulario = this.fb.group({
       tipo_documento: [TIPO_DOCUMENTO_POR_DEFECTO as TipoDocumentoRegistro | null, Validators.required],
@@ -79,6 +88,10 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    // Nombre propio en la pestaña solo para este formulario; al salir se restaura el anterior.
+    this.tituloAnterior = this.title.getTitle();
+    this.title.setTitle(TITULO_PESTANA);
+
     this.subscripciones.add(
       this.formulario
         .get('tipo_llave')!
@@ -128,6 +141,7 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.subscripciones.unsubscribe();
+    this.title.setTitle(this.tituloAnterior);
   }
 
   get opcionTipoSeleccionado(): OpcionTipoLlaveRegistro | undefined {
@@ -247,19 +261,30 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
     });
   }
 
-  nuevoRegistro(): void {
-    this.registroExitoso = null;
-    this.mensajeError = '';
-    this.formulario.reset({
-      tipo_documento: TIPO_DOCUMENTO_POR_DEFECTO,
-      numero_documento: '',
-      confirmar_documento: '',
-      nombres_apellidos: '',
-      tipo_llave: null,
-      llave: '',
-      confirmar_llave: '',
-      sitio_web: '',
-    });
+  /**
+   * Tecla Enter del teclado ("Siguiente" en el celular): pasa al siguiente campo de texto editable.
+   * En el último envía el formulario (si falta algo, `registrar` lleva al primer error).
+   */
+  siguienteCampo(evento: Event): void {
+    evento.preventDefault();
+    const actual = evento.target as HTMLElement;
+    const indice = CAMPOS_TEXTO.indexOf(actual.id);
+    const siguiente = CAMPOS_TEXTO.slice(indice + 1)
+      .map(id => this.elementRef.nativeElement.querySelector<HTMLInputElement>(`#${id}`))
+      .find(campo => !!campo && !campo.disabled && !campo.readOnly);
+    if (siguiente) {
+      siguiente.focus();
+    } else {
+      actual.blur();
+      this.registrar();
+    }
+  }
+
+  /** Texto de la tecla Enter del teclado del celular: "Siguiente" o "Enviar" en el último campo. */
+  teclaEnter(campo: string): 'next' | 'send' {
+    if (campo === 'confirmar_llave') return 'send';
+    if (campo === 'nombres_apellidos' && this.esLlaveDocumento) return 'send';
+    return 'next';
   }
 
   /**

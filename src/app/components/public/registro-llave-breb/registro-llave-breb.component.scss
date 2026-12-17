@@ -162,10 +162,6 @@
   font-size: 1rem;
 }
 
-:host ::ng-deep .registro-boton--secundario {
-  background-color: $color-white;
-  color: $color-title-blue;
-}
 
 :host ::ng-deep p-button {
   display: block;
@@ -207,5 +203,61 @@
 
   &__llave {
     font-family: $font-bold;
+  }
+}
+
+// Qué sigue después de registrar.
+.registro-siguiente {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  text-align: left;
+  background: #e8f4fd;
+  border-left: 4px solid $color-title-blue;
+  border-radius: 10px;
+  padding: 12px 14px;
+
+  i {
+    color: $color-title-blue;
+    font-size: 1.1rem;
+    margin-top: 2px;
+  }
+
+  p {
+    margin: 0;
+    font-family: $font-light;
+    font-size: 0.95rem;
+    color: $color-text-black;
+  }
+}
+
+// Cierre: indica que el proceso terminó.
+.registro-final {
+  font-family: $font-light;
+  font-size: 0.9rem;
+  color: $color-text-black;
+  text-align: center;
+  margin: 20px 0 12px;
+  line-height: 1.5;
+
+  strong {
+    font-family: $font-medium;
+  }
+}
+
+// Enlace de salida a confa.co (área táctil cómoda en el celular).
+.registro-enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  font-family: $font-medium;
+  color: $color-title-blue;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
   }
 }
