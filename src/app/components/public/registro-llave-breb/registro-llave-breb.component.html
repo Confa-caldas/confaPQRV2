@@ -53,18 +53,67 @@
 
         <div class="campo">
           <label for="numero_documento">Número de documento <span class="obligatorio">*</span></label>
-          <input
-            id="numero_documento"
-            pInputText
-            pKeyFilter="int"
-            inputmode="numeric"
-            maxlength="15"
-            formControlName="numero_documento"
-            placeholder="Ej: 1053123456"
-            [attr.aria-invalid]="invalido('numero_documento')"
-            aria-describedby="error_numero_documento" />
+          <div class="campo-con-indicador">
+            <input
+              id="numero_documento"
+              pInputText
+              pKeyFilter="int"
+              inputmode="numeric"
+              maxlength="15"
+              formControlName="numero_documento"
+              [class.campo-coincide]="documentoConfirmado"
+              placeholder="Ej: 1053123456"
+              [attr.aria-invalid]="invalido('numero_documento')"
+              aria-describedby="error_numero_documento" />
+            <i
+              *ngIf="documentoConfirmado"
+              class="pi pi-check-circle indicador indicador--ok"
+              title="Número de documento confirmado"
+              aria-label="Número de documento confirmado"></i>
+          </div>
           <small id="error_numero_documento" class="campo-error" *ngIf="invalido('numero_documento')">
             {{ mensajeErrorDocumento }}
+          </small>
+        </div>
+
+        <div class="campo">
+          <label for="confirmar_documento">Confirmar número de documento <span class="obligatorio">*</span></label>
+          <div class="campo-con-indicador">
+            <input
+              id="confirmar_documento"
+              pInputText
+              inputmode="numeric"
+              maxlength="15"
+              formControlName="confirmar_documento"
+              [class.campo-coincide]="estadoConfirmacionDocumento === 'coincide'"
+              [class.campo-no-coincide]="estadoConfirmacionDocumento === 'no-coincide'"
+              autocomplete="off"
+              placeholder="Escriba nuevamente el número de documento"
+              [attr.aria-invalid]="invalido('confirmar_documento')"
+              aria-describedby="ayuda_confirmar_documento error_confirmar_documento"
+              (paste)="bloquearPortapapeles($event)"
+              (drop)="bloquearPortapapeles($event)"
+              (copy)="bloquearPortapapeles($event)"
+              (cut)="bloquearPortapapeles($event)" />
+            <i
+              *ngIf="estadoConfirmacionDocumento === 'coincide'"
+              class="pi pi-check-circle indicador indicador--ok"
+              title="Los números coinciden"
+              aria-label="Los números coinciden"></i>
+            <i
+              *ngIf="estadoConfirmacionDocumento === 'no-coincide'"
+              class="pi pi-times-circle indicador indicador--error"
+              title="Los números no coinciden"
+              aria-label="Los números no coinciden"></i>
+          </div>
+          <small
+            id="ayuda_confirmar_documento"
+            class="campo-ayuda"
+            *ngIf="estadoConfirmacionDocumento !== 'coincide' && !invalido('confirmar_documento')">
+            Digítelo de nuevo; no se permite pegar.
+          </small>
+          <small id="error_confirmar_documento" class="campo-error" *ngIf="invalido('confirmar_documento')">
+            {{ mensajeErrorConfirmacionDocumento }}
           </small>
         </div>
 
@@ -139,7 +188,8 @@
           </small>
         </div>
 
-        <div class="campo">
+        <!-- Si la llave es el documento no se pide: el documento ya se confirmó arriba. -->
+        <div class="campo" *ngIf="!esLlaveDocumento">
           <label for="confirmar_llave">Confirmar llave <span class="obligatorio">*</span></label>
           <div class="campo-con-indicador">
           <input
