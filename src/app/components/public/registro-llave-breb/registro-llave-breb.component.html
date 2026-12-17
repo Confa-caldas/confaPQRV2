@@ -20,11 +20,21 @@
           <dd class="registro-resumen__llave">{{ exito.llave }}</dd>
         </dl>
 
-        <p-button
-          label="Registrar otra llave"
-          icon="pi pi-refresh"
-          styleClass="registro-boton registro-boton--secundario"
-          (onClick)="nuevoRegistro()"></p-button>
+        <!-- Qué sigue: solo se permite un registro por documento, por eso no hay botón para registrar otra llave. -->
+        <div class="registro-siguiente">
+          <i class="pi pi-info-circle" aria-hidden="true"></i>
+          <p>Validaremos tu llave con tu banco. Si hay alguna novedad, te contactaremos.</p>
+        </div>
+
+        <!-- Cierre del proceso: los navegadores no dejan cerrar por código una pestaña abierta desde un QR,
+             por eso se indica que ya terminó y se ofrece un enlace útil en lugar de un botón "Cerrar". -->
+        <p class="registro-final">
+          Te recomendamos tomar una captura de pantalla como constancia.<br />
+          <strong>Ya puedes cerrar esta página.</strong>
+        </p>
+        <a class="registro-enlace" href="https://confa.co/" rel="noopener">
+          Ir a confa.co <i class="pi pi-arrow-right" aria-hidden="true"></i>
+        </a>
       </div>
     </ng-container>
 
@@ -61,6 +71,8 @@
               inputmode="numeric"
               maxlength="15"
               formControlName="numero_documento"
+              [attr.enterkeyhint]="teclaEnter('numero_documento')"
+              (keydown.enter)="siguienteCampo($event)"
               [class.campo-coincide]="documentoConfirmado"
               placeholder="Ej: 1053123456"
               [attr.aria-invalid]="invalido('numero_documento')"
@@ -85,6 +97,8 @@
               inputmode="numeric"
               maxlength="15"
               formControlName="confirmar_documento"
+              [attr.enterkeyhint]="teclaEnter('confirmar_documento')"
+              (keydown.enter)="siguienteCampo($event)"
               [class.campo-coincide]="estadoConfirmacionDocumento === 'coincide'"
               [class.campo-no-coincide]="estadoConfirmacionDocumento === 'no-coincide'"
               autocomplete="off"
@@ -128,6 +142,8 @@
             spellcheck="false"
             [maxlength]="longitudMaximaNombre"
             formControlName="nombres_apellidos"
+            [attr.enterkeyhint]="teclaEnter('nombres_apellidos')"
+            (keydown.enter)="siguienteCampo($event)"
             placeholder="Nombre completo"
             [attr.aria-invalid]="invalido('nombres_apellidos')"
             aria-describedby="error_nombres_apellidos" />
@@ -157,6 +173,8 @@
             id="llave"
             pInputText
             formControlName="llave"
+            [attr.enterkeyhint]="teclaEnter('llave')"
+            (keydown.enter)="siguienteCampo($event)"
             [readonly]="esLlaveDocumento"
             [class.campo-coincide]="estadoLlave === 'valida'"
             [class.campo-no-coincide]="estadoLlave === 'invalida'"
@@ -200,6 +218,8 @@
             id="confirmar_llave"
             pInputText
             formControlName="confirmar_llave"
+            [attr.enterkeyhint]="teclaEnter('confirmar_llave')"
+            (keydown.enter)="siguienteCampo($event)"
             [class.campo-coincide]="estadoConfirmacion === 'coincide'"
             [class.campo-no-coincide]="estadoConfirmacion === 'no-coincide'"
             autocomplete="off"
