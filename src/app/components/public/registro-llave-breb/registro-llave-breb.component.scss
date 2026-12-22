@@ -428,6 +428,11 @@
     padding: 0;
     margin-top: 2px;
   }
+
+  // Separa el segundo caso (error) del enlace del primero (Mi Perfil).
+  .registro-existente__separado {
+    margin-top: 8px;
+  }
 }
 
 .sr-only {
@@ -487,6 +492,32 @@
     font-size: 3.5rem;
     color: $color-approved;
     margin-bottom: 8px;
+  }
+}
+
+// Radicado destacado: es lo que la persona debe conservar (y salir legible en la captura de pantalla).
+.registro-radicado {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 4px 0 16px;
+  padding: 10px 24px;
+  border: 2px solid $color-title-blue;
+  border-radius: 12px;
+  background: #e8f4fd;
+
+  &__etiqueta {
+    font-family: $font-medium;
+    font-size: 0.8rem;
+    color: $color-text-black;
+  }
+
+  &__numero {
+    font-family: $font-bold;
+    font-size: 1.5rem;
+    letter-spacing: 1px;
+    color: $color-title-blue;
   }
 }
 

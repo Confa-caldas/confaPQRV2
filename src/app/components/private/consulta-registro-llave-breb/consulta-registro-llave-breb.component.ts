@@ -27,6 +27,7 @@ export class ConsultaRegistroLlaveBrebComponent implements OnInit {
 
   formulario = new FormGroup({
     rango_fechas: new FormControl<Date[] | null>(null),
+    numero_radicado: new FormControl<string | null>(null),
     numero_documento: new FormControl<string | null>(null),
     tipo_llave: new FormControl<TipoLlaveRegistro[] | null>(null),
     estado_validacion: new FormControl<string[] | null>(null),
@@ -89,13 +90,14 @@ export class ConsultaRegistroLlaveBrebComponent implements OnInit {
   }
 
   private construirFiltro(page: number, pageSize: number): FiltroRegistrosLlaveBreb {
-    const { rango_fechas, numero_documento, tipo_llave, estado_validacion } = this.formulario.value;
+    const { rango_fechas, numero_radicado, numero_documento, tipo_llave, estado_validacion } = this.formulario.value;
     const inicio = rango_fechas?.[0] ?? null;
     // Si solo se elige un día en el calendario, se consulta ese día.
     const fin = rango_fechas?.[1] ?? inicio;
     return {
       fecha_inicio: inicio ? this.formatearFecha(inicio) : null,
       fecha_fin: fin ? this.formatearFecha(fin) : null,
+      numero_radicado: numero_radicado?.trim().toUpperCase() || null,
       numero_documento: numero_documento?.trim() || null,
       tipo_llave: tipo_llave?.length ? tipo_llave : null,
       estado_validacion: estado_validacion?.length ? estado_validacion : null,

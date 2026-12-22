@@ -16,6 +16,8 @@ export interface RegistroLlaveBrebPayload {
 
 export interface RegistroLlaveBrebResultado {
   id_registro: number;
+  /** Radicado entregado a la persona: BREB-NNNNNN. */
+  numero_radicado: string;
   /** AAAA-MM-DD HH:MM:SS, hora de Colombia asignada por el servidor. */
   fecha_registro: string;
 }
@@ -24,6 +26,7 @@ export interface RegistroLlaveBrebResultado {
 export interface FiltroRegistrosLlaveBreb {
   fecha_inicio: string | null;
   fecha_fin: string | null;
+  numero_radicado: string | null;
   numero_documento: string | null;
   tipo_llave: TipoLlaveRegistro[] | null;
   estado_validacion: string[] | null;
@@ -33,6 +36,7 @@ export interface FiltroRegistrosLlaveBreb {
 
 export interface RegistroLlaveBreb {
   id_registro: number;
+  numero_radicado: string;
   tipo_documento: TipoDocumentoRegistro;
   tipo_documento_nombre: string;
   numero_documento: string;
