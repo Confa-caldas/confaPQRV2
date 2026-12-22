@@ -4,8 +4,8 @@ import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
  * Registro de llaves Bre-B desde el formulario público (QR).
  *
  * Los tipos de documento y de llave son los que acepta la API de validación de llaves Bre-B (Asopagos):
- *   documento: CC, CE, TI, RC
- *   llave:     IDENTIFICACION (NRIC), CELULAR (M), CORREO (E), ALFANUMERICO (O)
+ *   documento: CC, CE, TI, PPT
+ *   llave:    IDENTIFICACION (NRIC), CELULAR (M), CORREO (E), ALFANUMERICO (O)
  * Las mismas reglas las valida el backend (pqrBack: utils/llave_breb_utils.py): si cambian aquí,
  * cambiarlas también allá.
  */
@@ -14,7 +14,7 @@ import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 export const LONGITUD_MAXIMA_LLAVE = 250;
 export const LONGITUD_MAXIMA_NOMBRE = 150;
 
-export type TipoDocumentoRegistro = 'CC' | 'CE' | 'TI' | 'RC';
+export type TipoDocumentoRegistro = 'CC' | 'CE' | 'TI' | 'PPT';
 
 export const TIPO_DOCUMENTO_POR_DEFECTO: TipoDocumentoRegistro = 'CC';
 
@@ -22,7 +22,7 @@ export const TIPOS_DOCUMENTO_REGISTRO: { value: TipoDocumentoRegistro; label: st
   { value: 'CC', label: 'Cédula de ciudadanía' },
   { value: 'CE', label: 'Cédula de extranjería' },
   { value: 'TI', label: 'Tarjeta de identidad' },
-  { value: 'RC', label: 'Registro civil' },
+  { value: 'PPT', label: 'Permiso por Protección Temporal' },
 ];
 
 export function nombreTipoDocumentoRegistro(tipo: unknown): string {
@@ -32,8 +32,9 @@ export function nombreTipoDocumentoRegistro(tipo: unknown): string {
 /**
  * Cantidad de dígitos permitida por tipo de documento (Registraduría; la CE no tiene norma publicada).
  *   CC: 6 a 10 (las antiguas conservan su número; las nuevas son NUIP de 10).
- *   TI y RC: NUIP de 10, o NIP de 11 de quienes se registraron antes de 2003.
+ *   TI: NUIP de 10, o NIP de 11 de quienes se registraron antes de 2003.
  *   CE: Migración Colombia no publica la longitud; rango amplio a propósito.
+ *   PPT: hoy máximo 7 dígitos y se prevé que llegue a 8 (Resolución 572 de 2022, MinSalud).
  */
 export interface LongitudDocumento {
   min: number;
@@ -46,7 +47,7 @@ export const LONGITUD_DOCUMENTO: Record<TipoDocumentoRegistro, LongitudDocumento
   CC: { min: 6, max: 10, mensaje: 'La cédula de ciudadanía debe tener entre 6 y 10 dígitos.' },
   CE: { min: 3, max: 10, mensaje: 'La cédula de extranjería debe tener entre 3 y 10 dígitos.' },
   TI: { min: 10, max: 11, mensaje: 'La tarjeta de identidad debe tener 10 u 11 dígitos.' },
-  RC: { min: 10, max: 11, mensaje: 'El registro civil debe tener 10 u 11 dígitos.' },
+  PPT: { min: 3, max: 8, mensaje: 'El Permiso por Protección Temporal debe tener entre 3 y 8 dígitos.' },
 };
 
 /** Rango cuando aún no hay tipo seleccionado: el más amplio de todos. */
