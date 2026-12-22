@@ -70,6 +70,8 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
   registroExitoso: RegistroExitoso | null = null;
   /** El servidor respondió 409: ese documento ya tiene una llave registrada. */
   documentoYaRegistrado = false;
+  /** El servidor respondió 409 por la llave: ya la registró otra persona. */
+  llaveYaRegistrada = false;
   /**
    * Pantalla táctil (celular/tableta) → selector nativo del sistema para el tipo de documento.
    * Con mouse → p-dropdown de PrimeNG, que permite dar estilo a la lista desplegada.
@@ -157,6 +159,13 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
         this.formulario.get('tipo_documento')!.valueChanges,
         this.formulario.get('numero_documento')!.valueChanges
       ).subscribe(() => (this.documentoYaRegistrado = false))
+    );
+    // Igual con el aviso de "llave ya registrada": se quita al cambiar la llave o su tipo.
+    this.subscripciones.add(
+      merge(
+        this.formulario.get('tipo_llave')!.valueChanges,
+        this.formulario.get('llave')!.valueChanges
+      ).subscribe(() => (this.llaveYaRegistrada = false))
     );
     // Si la llave es el documento, la llave se mantiene igual al número.
     this.subscripciones.add(
@@ -259,6 +268,7 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
   registrar(): void {
     this.mensajeError = '';
     this.documentoYaRegistrado = false;
+    this.llaveYaRegistrada = false;
     if (this.enviando) return;
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
@@ -287,9 +297,11 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
     this.registroLlaveBrebService.registrar(payload).pipe(timeout(TIEMPO_MAXIMO_ENVIO_MS)).subscribe({
       next: respuesta => {
         this.enviando = false;
-        if (respuesta?.code === 200 && respuesta.data) {
+        const resultado =
+          respuesta?.code === 200 && respuesta.data && 'numero_radicado' in respuesta.data ? respuesta.data : null;
+        if (resultado) {
           this.registroExitoso = {
-            numero_radicado: respuesta.data.numero_radicado,
+            numero_radicado: resultado.numero_radicado,
             tipo_documento: nombreTipoDocumentoRegistro(payload.tipo_documento),
             numero_documento: payload.numero_documento,
             nombres_apellidos: payload.nombres_apellidos,
@@ -298,7 +310,12 @@ export class RegistroLlaveBrebComponent implements OnInit, OnDestroy {
           };
           window.scrollTo({ top: 0, behavior: 'smooth' });
         } else if (respuesta?.code === 409) {
-          this.documentoYaRegistrado = true;
+          const motivo = respuesta.data && 'motivo' in respuesta.data ? respuesta.data.motivo : 'DOCUMENTO';
+          if (motivo === 'LLAVE') {
+            this.llaveYaRegistrada = true;
+          } else {
+            this.documentoYaRegistrado = true;
+          }
         } else if (respuesta?.code === 400 || respuesta?.code === 429) {
           this.mensajeError = respuesta.message;
         } else {
