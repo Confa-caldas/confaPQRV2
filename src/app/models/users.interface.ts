@@ -2196,6 +2196,8 @@ export interface PaymentMethodRequestDetails {
   account_type: string;
   account_number: string;
   key_value: string;
+  /** Tipo de llave Bre-B (spec bre-b-medio-pago, RQ-16). Lo devolverá la Lambda de detalle (F2); hoy puede no venir. */
+  key_type?: string | null;
   previous_bank_name: string;
   previous_bank_code: string;
   previous_account_type: string;

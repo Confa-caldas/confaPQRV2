@@ -1485,7 +1485,94 @@
                       Seleccione el tipo de cuenta.
                     </span>
                   </div>
-                  <div class="cai-form-field" *ngIf="requiereDatosBancariosMedioPago()">
+                  <!-- Bre-B (spec bre-b-medio-pago, RQ-15): tipo de cuenta fijo y llave en vez de número de cuenta -->
+                  <ng-container *ngIf="requiereLlaveBrebMedioPago">
+                    <div class="cai-form-field">
+                      <label class="cai-form-label" for="caiMpTipoCtaBreb">Tipo de cuenta</label>
+                      <input
+                        id="caiMpTipoCtaBreb"
+                        pInputText
+                        type="text"
+                        [value]="tipoCuentaBreb"
+                        readonly
+                        class="cai-input-plain cai-input-plain--full" />
+                    </div>
+                    <div class="cai-form-field">
+                      <label class="cai-form-label" for="caiMpTipoLlave">Tipo de llave *</label>
+                      <p-dropdown
+                        inputId="caiMpTipoLlave"
+                        formControlName="tipo_llave_breb"
+                        [options]="tiposLlaveBreb"
+                        optionLabel="label"
+                        optionValue="value"
+                        placeholder="Seleccione el tipo de llave"
+                        appendTo="body"
+                        [style]="{ width: '100%' }"
+                        styleClass="cai-form-control cai-solicitud-dropdown"></p-dropdown>
+                      <span class="cai-form-field__error" *ngIf="fMedioPago['tipo_llave_breb']?.invalid && fMedioPago['tipo_llave_breb']?.touched">
+                        El tipo de llave es obligatorio.
+                      </span>
+                    </div>
+                    <div class="cai-form-field" *ngIf="tipoLlaveBrebSeleccionado">
+                      <label class="cai-form-label" for="caiMpLlave">Llave *</label>
+                      <input
+                        id="caiMpLlave"
+                        pInputText
+                        type="text"
+                        formControlName="llave_breb"
+                        maxlength="100"
+                        [readonly]="llaveBrebSoloLectura"
+                        class="cai-input-plain cai-input-plain--full"
+                        placeholder="Ingrese la llave Bre-B"
+                        autocomplete="off"
+                        (blur)="validarLlaveBrebEnLinea()" />
+                      <span class="cai-form-field__error" *ngIf="fMedioPago['llave_breb']?.errors?.['required'] && fMedioPago['llave_breb']?.touched">
+                        La llave es obligatoria.
+                      </span>
+                      <span class="cai-form-field__error" *ngIf="fMedioPago['llave_breb']?.errors?.['llaveBrebInvalida'] && fMedioPago['llave_breb']?.touched">
+                        {{ mensajeLlaveBrebInvalida }}
+                      </span>
+                      <!-- F4 (design §13): estado de la validación en línea; los mensajes son fijos (RN-11). -->
+                      <span
+                        id="caiMpEstadoLlave"
+                        role="status"
+                        aria-live="polite"
+                        *ngIf="fMedioPago['llave_breb']?.valid"
+                        [class.cai-form-field__error]="estadoValidacionLlaveBreb !== 'VALIDADA' && estadoValidacionLlaveBreb !== 'SIN_VALIDAR' && estadoValidacionLlaveBreb !== 'VALIDANDO'"
+                        [style.color]="estadoValidacionLlaveBreb === 'VALIDADA' ? '#198754' : null">
+                        <i *ngIf="estadoValidacionLlaveBreb === 'VALIDANDO'" class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+                        <i *ngIf="estadoValidacionLlaveBreb === 'VALIDADA'" class="pi pi-check" aria-hidden="true"></i>
+                        {{ validacionLlaveBrebVigente.mensaje }}
+                        <button
+                          *ngIf="estadoValidacionLlaveBreb === 'NO_DISPONIBLE'"
+                          type="button"
+                          class="p-button p-button-link p-button-sm"
+                          (click)="validarLlaveBrebEnLinea()">
+                          Reintentar
+                        </button>
+                      </span>
+                    </div>
+                    <div class="cai-form-field" *ngIf="requiereConfirmacionLlaveBreb">
+                      <label class="cai-form-label" for="caiMpLlaveC">Confirmar llave *</label>
+                      <input
+                        id="caiMpLlaveC"
+                        pInputText
+                        type="text"
+                        formControlName="confirmar_llave_breb"
+                        appSinCopiarPegar
+                        maxlength="100"
+                        class="cai-input-plain cai-input-plain--full"
+                        placeholder="Confirme la llave Bre-B"
+                        autocomplete="off"
+                        (blur)="validarLlaveBrebEnLinea()" />
+                      <span
+                        class="cai-form-field__error"
+                        *ngIf="(fMedioPago['confirmar_llave_breb']?.invalid && fMedioPago['confirmar_llave_breb']?.touched) || (solicitudMedioPagoForm.hasError('confirmacionLlaveBreB') && solicitudMedioPagoForm.touched)">
+                        La llave y la confirmación deben coincidir.
+                      </span>
+                    </div>
+                  </ng-container>
+                  <div class="cai-form-field" *ngIf="requiereDatosBancariosMedioPago() && !esBrebSeleccionadoMedioPago">
                     <label class="cai-form-label" for="caiMpNum">
                       Número de cuenta o billetera *
                     </label>
@@ -1509,7 +1596,7 @@
                       El número de cuenta ingresado no es válido. Por favor verifique e intente nuevamente.
                     </span>
                   </div>
-                  <div class="cai-form-field" *ngIf="requiereDatosBancariosMedioPago()">
+                  <div class="cai-form-field" *ngIf="requiereDatosBancariosMedioPago() && !esBrebSeleccionadoMedioPago">
                     <label class="cai-form-label" for="caiMpNumC">
                       Confirmar número de cuenta o billetera *
                     </label>
@@ -1538,7 +1625,7 @@
                       El número de cuenta y la confirmación no coinciden.
                     </span>
                   </div>
-                  <div class="cai-form-field" *ngIf="requiereDatosBancariosMedioPago()">
+                  <div class="cai-form-field" *ngIf="requiereDatosBancariosMedioPago() && !esBrebSeleccionadoMedioPago">
                     <label class="cai-form-label" for="caiMpBreB">Llave Bre-B asociada a la cuenta (Opcional)</label>
                     <input
                       id="caiMpBreB"
@@ -1549,7 +1636,7 @@
                       class="cai-input-plain cai-input-plain--full"
                       placeholder="Ingrese la llave Bre-B asociada a la cuenta" />
                   </div>
-                  <div class="cai-form-field" *ngIf="requiereDatosBancariosMedioPago()">
+                  <div class="cai-form-field" *ngIf="requiereDatosBancariosMedioPago() && !esBrebSeleccionadoMedioPago">
                     <label class="cai-form-label" for="caiMpBreBC">Confirmar Llave Bre-B asociada a la cuenta (Opcional)</label>
                     <input
                       id="caiMpBreBC"
@@ -1569,11 +1656,11 @@
                 <div class="cai-acc-actions">
                   <p-button
                     type="button"
-                    label="Guardar y continuar"
+                    [label]="validandoLlaveBreb ? 'Validando…' : 'Guardar y continuar'"
                     icon="pi pi-arrow-circle-right"
                     iconPos="right"
                     [style]="{ 'background-color': '#00aeef' }"
-                    [disabled]="requiereDatosBancariosMedioPago() && solicitudMedioPagoForm.invalid"
+                    [disabled]="(requiereDatosBancariosMedioPago() && solicitudMedioPagoForm.invalid) || validandoLlaveBreb"
                     (click)="guardarYContinuarMedioPago()"></p-button>
                   <p-button type="button" label="Regresar" [outlined]="true" (click)="regresarDesdeMedioPago()"></p-button>
                 </div>

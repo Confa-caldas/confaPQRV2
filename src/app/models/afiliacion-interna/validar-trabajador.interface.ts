@@ -131,6 +131,10 @@ export interface MedioPagoAfiliacionInterna {
   tipoIdentificacionTitular?: string | null;
   numeroIdentificacionTitular?: string | null;
   titularCuenta?: string | null;
+  /** Tipo de llave Bre-B (hoy siempre null: aún no hay de dónde precargarla). */
+  tipoLlaveBreb?: string | null;
+  /** Llave Bre-B (hoy siempre null). */
+  llaveBreb?: string | null;
   entidadesDisponibles?: EntidadDisponibleAfiliacionInterna[] | null;
   [key: string]: unknown;
 }
