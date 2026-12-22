@@ -2,7 +2,7 @@
 // En pantallas angostas los campos pasan a la siguiente línea.
 .filtros {
   display: grid;
-  grid-template-columns: repeat(4, minmax(180px, 1fr)) auto;
+  grid-template-columns: repeat(5, minmax(160px, 1fr)) auto;
   align-items: end;
   gap: 12px 16px;
   padding: 16px 20px;
@@ -65,7 +65,7 @@ $alto-control: 38px;
   height: $alto-control;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1250px) {
   .filtros {
     grid-template-columns: repeat(2, minmax(180px, 1fr));
   }
@@ -80,6 +80,11 @@ $alto-control: 38px;
   .filtros {
     grid-template-columns: 1fr;
   }
+}
+
+.celda-radicado {
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .celda-llave {

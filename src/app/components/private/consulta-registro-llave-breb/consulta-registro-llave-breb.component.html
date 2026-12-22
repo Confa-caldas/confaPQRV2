@@ -24,6 +24,17 @@
     </div>
 
     <div class="filtros-campo">
+      <label for="filtro_radicado">Número de radicado</label>
+      <input
+        id="filtro_radicado"
+        pInputText
+        class="filtros-input"
+        placeholder="Ej: BREB-000123"
+        maxlength="30"
+        formControlName="numero_radicado" />
+    </div>
+
+    <div class="filtros-campo">
       <label for="filtro_documento">Número de documento</label>
       <input
         id="filtro_documento"
@@ -93,6 +104,9 @@
     scrollHeight="500px">
     <ng-template pTemplate="header">
       <tr [style]="{ height: '50px' }">
+        <th pSortableColumn="numero_radicado" style="min-width: 9rem">
+          Radicado <p-sortIcon field="numero_radicado"></p-sortIcon>
+        </th>
         <th pSortableColumn="fecha_registro" style="min-width: 10rem">
           Fecha de registro <p-sortIcon field="fecha_registro"></p-sortIcon>
         </th>
@@ -118,6 +132,7 @@
     </ng-template>
     <ng-template pTemplate="body" let-registro>
       <tr>
+        <td class="celda-radicado">{{ registro.numero_radicado }}</td>
         <td>{{ registro.fecha_registro }}</td>
         <td [pTooltip]="registro.tipo_documento_nombre" tooltipPosition="top">{{ registro.tipo_documento }}</td>
         <td>{{ registro.numero_documento }}</td>
@@ -129,7 +144,7 @@
     </ng-template>
     <ng-template pTemplate="emptymessage">
       <tr>
-        <td colspan="7" class="text-center">No hay registros para los filtros seleccionados.</td>
+        <td colspan="8" class="text-center">No hay registros para los filtros seleccionados.</td>
       </tr>
     </ng-template>
   </p-table>

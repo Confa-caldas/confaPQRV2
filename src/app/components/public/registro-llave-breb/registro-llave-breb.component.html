@@ -4,8 +4,14 @@
     <ng-container *ngIf="registroExitoso as exito; else formularioRegistro">
       <div class="registro-exito" role="status" aria-live="polite">
         <i class="pi pi-check-circle registro-exito__icono" aria-hidden="true"></i>
-        <h1 class="registro-titulo">¡Registro exitoso!</h1>
-        <p class="registro-texto">Tu llave Bre-B quedó registrada con los siguientes datos:</p>
+        <h1 class="registro-titulo">¡Recibimos tu solicitud!</h1>
+
+        <div class="registro-radicado" *ngIf="exito.numero_radicado">
+          <span class="registro-radicado__etiqueta">Número de radicado</span>
+          <strong class="registro-radicado__numero">{{ exito.numero_radicado }}</strong>
+        </div>
+
+        <p class="registro-texto">Estos son los datos de tu solicitud:</p>
 
         <dl class="registro-resumen">
           <dt>Tipo de documento</dt>
@@ -23,13 +29,16 @@
         <!-- Qué sigue: solo se permite un registro por documento, por eso no hay botón para registrar otra llave. -->
         <div class="registro-siguiente">
           <i class="pi pi-info-circle" aria-hidden="true"></i>
-          <p>Validaremos tu llave con tu banco. Si hay alguna novedad, te contactaremos.</p>
+          <p>
+            Validaremos que tu llave Bre-B esté activa con tu entidad bancaria. Si se presenta alguna novedad, te
+            contactaremos para solucionarlo.
+          </p>
         </div>
 
         <!-- Cierre del proceso: los navegadores no dejan cerrar por código una pestaña abierta desde un QR,
              por eso se indica que ya terminó y se ofrece un enlace útil en lugar de un botón "Cerrar". -->
         <p class="registro-final">
-          Te recomendamos tomar una captura de pantalla como constancia.<br />
+          Te recomendamos tomar una captura de pantalla como constancia y conservar tu número de radicado.<br />
           <strong>Ya puedes cerrar esta página.</strong>
         </p>
         <a class="registro-enlace" href="https://confa.co/" rel="noopener">
@@ -128,76 +137,23 @@
 
         <div class="campo">
           <label for="numero_documento">Número de documento <span class="obligatorio">*</span></label>
-          <div class="campo-con-indicador">
-            <input
-              id="numero_documento"
-              pInputText
-              pKeyFilter="int"
-              inputmode="numeric"
-              [attr.maxlength]="longitudDocumento.max"
-              formControlName="numero_documento"
-              [attr.enterkeyhint]="teclaEnter('numero_documento')"
-              (keydown.enter)="siguienteCampo($event)"
-              [class.campo-coincide]="documentoConfirmado"
-              placeholder="Ej: 1053123456"
-              [attr.aria-invalid]="invalido('numero_documento')"
-              aria-describedby="error_numero_documento" />
-            <i
-              *ngIf="documentoConfirmado"
-              class="pi pi-check-circle indicador indicador--ok"
-              title="Número de documento confirmado"
-              aria-label="Número de documento confirmado"></i>
-          </div>
+          <input
+            id="numero_documento"
+            pInputText
+            pKeyFilter="int"
+            inputmode="numeric"
+            [attr.maxlength]="longitudDocumento.max"
+            formControlName="numero_documento"
+            [attr.enterkeyhint]="teclaEnter('numero_documento')"
+            (keydown.enter)="siguienteCampo($event)"
+            placeholder="Ej: 1053123456"
+            [attr.aria-invalid]="invalido('numero_documento')"
+            aria-describedby="error_numero_documento" />
           <small
             id="error_numero_documento"
             class="campo-error"
             [class.campo-error--activo]="invalido('numero_documento')"
             aria-live="polite">{{ invalido('numero_documento') ? mensajeErrorDocumento : '' }}</small>
-        </div>
-
-        <div class="campo">
-          <label for="confirmar_documento">Confirmar número de documento <span class="obligatorio">*</span></label>
-          <div class="campo-con-indicador">
-            <input
-              id="confirmar_documento"
-              pInputText
-              inputmode="numeric"
-              [attr.maxlength]="longitudDocumento.max"
-              formControlName="confirmar_documento"
-              [attr.enterkeyhint]="teclaEnter('confirmar_documento')"
-              (keydown.enter)="siguienteCampo($event)"
-              [class.campo-coincide]="estadoConfirmacionDocumento === 'coincide'"
-              [class.campo-no-coincide]="estadoConfirmacionDocumento === 'no-coincide'"
-              autocomplete="off"
-              placeholder="Repita el número de documento"
-              [attr.aria-invalid]="invalido('confirmar_documento')"
-              aria-describedby="ayuda_confirmar_documento error_confirmar_documento"
-              (paste)="bloquearPortapapeles($event)"
-              (drop)="bloquearPortapapeles($event)"
-              (copy)="bloquearPortapapeles($event)"
-              (cut)="bloquearPortapapeles($event)" />
-            <i
-              *ngIf="estadoConfirmacionDocumento === 'coincide'"
-              class="pi pi-check-circle indicador indicador--ok"
-              title="Los números coinciden"
-              aria-label="Los números coinciden"></i>
-            <i
-              *ngIf="estadoConfirmacionDocumento === 'no-coincide'"
-              class="pi pi-times-circle indicador indicador--error"
-              title="Los números no coinciden"
-              aria-label="Los números no coinciden"></i>
-          </div>
-          <small
-            id="ayuda_confirmar_documento"
-            class="campo-ayuda"
-            *ngIf="estadoConfirmacionDocumento !== 'coincide' && !invalido('confirmar_documento')">
-            Digítelo de nuevo; no se permite pegar.
-          </small>
-          <small
-            id="error_confirmar_documento"
-            class="campo-error"
-            [class.campo-error--activo]="invalido('confirmar_documento')"
-            aria-live="polite">{{ invalido('confirmar_documento') ? mensajeErrorConfirmacionDocumento : '' }}</small>
         </div>
 
         <div class="campo">
@@ -346,7 +302,7 @@
             id="ayuda_confirmar_llave"
             class="campo-ayuda"
             *ngIf="estadoConfirmacion !== 'coincide' && !invalido('confirmar_llave')">
-            Digítela de nuevo; no se permite pegar.
+            Digítala de nuevo; no se permite pegar.
           </small>
           <small
             id="error_confirmar_llave"
@@ -372,8 +328,20 @@
           <div>
             <p class="registro-existente__titulo">Este documento ya tiene una llave Bre-B registrada.</p>
             <p>
-              Solo se permite un registro por documento. Si necesitas cambiar la llave o crees que se trata de un
-              error, radica una solicitud en nuestro Gestor de Solicitudes.
+              <strong>Si necesitas cambiar tu llave</strong>, debes hacerlo tú mismo desde la opción en
+              <strong>Mi Perfil</strong>.
+            </p>
+            <a
+              class="registro-enlace registro-existente__enlace"
+              href="https://miperfil.confa.co/#/login"
+              target="_blank"
+              rel="noopener noreferrer">
+              Ir a Mi Perfil <i class="pi pi-external-link" aria-hidden="true"></i>
+              <span class="sr-only">(se abre en una pestaña nueva)</span>
+            </a>
+            <p class="registro-existente__separado">
+              <strong>Si crees que se trata de un error</strong>, radica una solicitud en nuestro Gestor de
+              Solicitudes.
             </p>
             <a
               class="registro-enlace registro-existente__enlace"
