@@ -340,6 +340,23 @@
           </div>
         </div>
 
+        <!-- 409: la llave ya la registró otra persona (las llaves Bre-B son de una sola persona). -->
+        <div class="registro-existente" role="alert" *ngIf="llaveYaRegistrada">
+          <i class="pi pi-info-circle" aria-hidden="true"></i>
+          <div>
+            <p class="registro-existente__titulo">Esta llave Bre-B ya está registrada por otra persona.</p>
+            <ul class="registro-existente__lista">
+              <li>
+                <strong>Revisa que la hayas escrito bien.</strong> Cada llave solo puede registrarse una vez.
+              </li>
+              <li>
+                <strong>¿Es tu llave?</strong> Radica tu caso a través del
+                <a class="registro-existente__enlace" href="https://aportes-subsidios.confa.co/create-request" target="_blank" rel="noopener noreferrer">Gestor de Solicitudes<i class="pi pi-external-link" aria-hidden="true"></i><span class="sr-only"> (se abre en una pestaña nueva)</span></a>.
+              </li>
+            </ul>
+          </div>
+        </div>
+
         <!-- Se ve atenuado mientras falte algo, pero se puede tocar: lleva al primer campo con error. -->
         <p-button
           type="submit"
