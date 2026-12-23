@@ -7,19 +7,21 @@ import { BodyResponse } from '../models/shared/body-response.inteface';
 import {
   FiltroRegistrosLlaveBreb,
   RegistroLlaveBreb,
+  RegistroLlaveBrebConflicto,
   RegistroLlaveBrebPayload,
   RegistroLlaveBrebResultado,
 } from '../models/registro-llave-breb.interface';
+
+/** 200 → RegistroLlaveBrebResultado; 409 → RegistroLlaveBrebConflicto; otros → null. */
+type RespuestaRegistro = BodyResponse<RegistroLlaveBrebResultado | RegistroLlaveBrebConflicto | null>;
 
 @Injectable({ providedIn: 'root' })
 export class RegistroLlaveBrebService {
   constructor(private http: HttpClient) {}
 
   /** Público (formulario QR). */
-  registrar(
-    payload: RegistroLlaveBrebPayload
-  ): Observable<BodyResponse<RegistroLlaveBrebResultado | null>> {
-    return this.http.post<BodyResponse<RegistroLlaveBrebResultado | null>>(
+  registrar(payload: RegistroLlaveBrebPayload): Observable<RespuestaRegistro> {
+    return this.http.post<RespuestaRegistro>(
       `${environment.API_PUBLIC}${EndPointRoute.REGISTRO_LLAVE_BREB_REGISTRAR}`,
       payload
     );

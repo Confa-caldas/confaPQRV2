@@ -22,6 +22,11 @@ export interface RegistroLlaveBrebResultado {
   fecha_registro: string;
 }
 
+/** data de la respuesta 409: qué ya estaba registrado, el documento o la llave. */
+export interface RegistroLlaveBrebConflicto {
+  motivo: 'DOCUMENTO' | 'LLAVE';
+}
+
 /** Body de POST registro_llave_breb/filter (privado). */
 export interface FiltroRegistrosLlaveBreb {
   fecha_inicio: string | null;

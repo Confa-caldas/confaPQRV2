@@ -423,15 +423,27 @@
     font-family: $font-medium;
   }
 
-  // El enlace queda alineado con el texto (sin la sangría de su área táctil).
-  .registro-existente__enlace {
-    padding: 0;
-    margin-top: 2px;
+  .registro-existente__lista {
+    margin: 0;
+    padding-left: 18px;
+    color: $color-text-black;
+
+    li + li {
+      margin-top: 8px;
+    }
   }
 
-  // Separa el segundo caso (error) del enlace del primero (Mi Perfil).
-  .registro-existente__separado {
-    margin-top: 8px;
+  // Enlaces dentro del texto: subrayados para que se vean tocables, con el ícono de pestaña nueva.
+  .registro-existente__enlace {
+    font-family: $font-medium;
+    color: $color-title-blue;
+    text-decoration: underline;
+    white-space: nowrap;
+
+    .pi {
+      font-size: 0.75rem;
+      margin-left: 3px;
+    }
   }
 }
 
