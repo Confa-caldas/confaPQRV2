@@ -1,0 +1,61 @@
+@import '../assets/styles/abstracts/variables';
+
+// Pantalla de carga global. Clases propias: .spinner-overlay de main.scss la usan otras pantallas.
+.carga-global {
+  position: fixed;
+  inset: 0;
+  // Por encima de los avisos propios de otras pantallas (10000), para que no se vean dos a la vez.
+  z-index: 10001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba($color-indigo, 0.6);
+  animation: carga-global-entrada 0.2s ease-out;
+
+  &__caja {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+    min-width: 280px;
+    max-width: 90vw;
+    padding: 2rem 2.5rem;
+    border-radius: 12px;
+    background-color: $color-white;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  }
+
+  &__logo {
+    width: 170px;
+    height: auto;
+  }
+
+  &__circulo {
+    width: 44px;
+    height: 44px;
+    border: 4px solid rgba($color-blue, 0.2);
+    border-top-color: $color-blue;
+    border-radius: 50%;
+    animation: carga-global-giro 1s linear infinite;
+  }
+
+  &__texto {
+    margin: 0;
+    color: $color-indigo;
+    font-size: 18px;
+    font-weight: 600;
+    text-align: center;
+  }
+}
+
+@keyframes carga-global-giro {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes carga-global-entrada {
+  from {
+    opacity: 0;
+  }
+}

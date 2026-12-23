@@ -1,4 +1,9 @@
-<div *ngIf="isSpinnerVisible" class="spinner-overlay">
-  <div class="spinner"></div>
+<!-- Clases propias (carga-global): otras pantallas usan .spinner-overlay de main.scss y no cambian. -->
+<div *ngIf="isSpinnerVisible" class="carga-global" role="status" aria-live="polite">
+  <div class="carga-global__caja">
+    <img src="assets/images/logo-login.png" alt="Confa" class="carga-global__logo" />
+    <div class="carga-global__circulo" aria-hidden="true"></div>
+    <p class="carga-global__texto">{{ textoCarga$ | async }}</p>
+  </div>
 </div>
 <router-outlet></router-outlet>

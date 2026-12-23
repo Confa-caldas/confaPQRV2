@@ -13,6 +13,8 @@ export class ModalAlertComponent {
   @Input() visible: boolean = false;
   @Input() informative: boolean = false;
   @Input() severity = '';
+  /** Agranda el mensaje (18 px en vez de 12). Por defecto queda como siempre. */
+  @Input() textoGrande = false;
   @Output() setRta = new EventEmitter<boolean>();
 
   showDialog() {

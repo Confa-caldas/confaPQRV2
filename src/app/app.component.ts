@@ -2,6 +2,7 @@ import { Component, HostListener, OnInit } from '@angular/core';
 import { environment } from '../environments/environment';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { LoginService } from './services/login.service';
+import { MensajeCargaService } from './services/mensaje-carga.service';
 import { SessionStorageItems } from './enums/session-storage-items.enum';
 import { RoutesApp } from './enums/routes.enum';
 import { NavigationEnd, Router } from '@angular/router';
@@ -15,6 +16,7 @@ import { filter } from 'rxjs/operators';
 export class AppComponent implements OnInit {
   title = 'Confa';
   isSpinnerVisible = false;
+  readonly textoCarga$ = this.mensajeCarga.texto$;
 
   currentDate = new Date();
   expirationDate = new Date();
@@ -24,7 +26,8 @@ export class AppComponent implements OnInit {
   constructor(
     private router: Router,
     private spinner: NgxSpinnerService,
-    private _loginService: LoginService
+    private _loginService: LoginService,
+    private mensajeCarga: MensajeCargaService
   ) {
     this.runTimer();
   }
@@ -37,6 +40,9 @@ export class AppComponent implements OnInit {
       });
     this.spinner?.spinnerObservable.subscribe(response => {
       this.isSpinnerVisible = response?.show;
+      if (!this.isSpinnerVisible) {
+        this.mensajeCarga.restablecer();
+      }
     });
   }
   getCurrentComponent(url: string): string {

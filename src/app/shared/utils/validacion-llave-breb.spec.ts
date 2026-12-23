@@ -1,5 +1,7 @@
 import {
   DatosLlaveBreb,
+  EstadoValidacionLlaveBreb,
+  avisoErrorLlaveBreb,
   MENSAJES_VALIDACION_LLAVE_BREB,
   VALIDACION_LLAVE_BREB_INICIAL,
   comprobanteLlaveBrebParaGuardar,
@@ -226,6 +228,26 @@ describe('validacion-llave-breb', () => {
       expect(llaveBrebPorRenovar(VALIDACION_LLAVE_BREB_INICIAL, datos, ahora)).toBeFalse();
       const v = validacionDesdeRespuesta(respuesta('2026-12-14T15:00:30+00:00'), huellaLlaveBreb(datos));
       expect(llaveBrebPorRenovar(v, { ...datos, llave: '3009999999' }, ahora)).toBeFalse();
+    });
+  });
+
+  describe('popup de error (T084)', () => {
+    it('cada falla tiene su título y el mensaje de siempre', () => {
+      const casos: [EstadoValidacionLlaveBreb, string][] = [
+        ['NO_VALIDA', 'Llave no válida'],
+        ['NO_DISPONIBLE', 'Validación no disponible'],
+        ['DOCUMENTO_NO_SOPORTADO', 'Documento no admitido'],
+        ['LIMITE_INTENTOS', 'Superó los intentos']
+      ];
+      casos.forEach(([estado, titulo]) =>
+        expect(avisoErrorLlaveBreb({ estado })).toEqual({ titulo, mensaje: MENSAJES_VALIDACION_LLAVE_BREB[estado] }));
+    });
+
+    it('sin validar, validando o validada: no hay popup', () => {
+      expect(avisoErrorLlaveBreb(VALIDACION_LLAVE_BREB_INICIAL)).toBeNull();
+      expect(avisoErrorLlaveBreb({ estado: 'VALIDANDO' })).toBeNull();
+      expect(avisoErrorLlaveBreb({ estado: 'VALIDADA' })).toBeNull();
+      expect(avisoErrorLlaveBreb(undefined)).toBeNull();
     });
   });
 });

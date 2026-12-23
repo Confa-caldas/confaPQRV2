@@ -13,6 +13,7 @@ import {
 } from '../../../shared/utils/adjunto-mime.util';
 import { Title } from '@angular/platform-browser';
 import { MessageService } from 'primeng/api';
+import { MensajeCargaService } from '../../../services/mensaje-carga.service';
 import { finalize } from 'rxjs/operators';
 
 import {
@@ -100,8 +101,10 @@ import {
 import {
   DatosLlaveBreb,
   EstadoValidacionLlaveBreb,
+  TEXTO_CARGA_LLAVE_BREB,
   VALIDACION_LLAVE_BREB_INICIAL,
   ValidacionLlaveBreb,
+  avisoErrorLlaveBreb,
   comprobanteLlaveBrebParaGuardar,
   debeValidarLlaveBreb,
   documentoValidableBreb,
@@ -308,6 +311,8 @@ export class CreateAfiliationInternalComponent implements OnInit {
   visibleDialogAlert = false;
   modalAlertTitle = '';
   modalAlertMessage = '';
+  /** Letra más grande en el popup; solo lo usa la validación de la llave Bre-B (T084). */
+  modalAlertTextoGrande = false;
 
   visibleDialogConfirmSalir = false;
   private accionSalirPendiente: (() => void) | null = null;
@@ -442,7 +447,8 @@ export class CreateAfiliationInternalComponent implements OnInit {
     private readonly title: Title,
     private readonly users: Users,
     private readonly afiliacionInterna: AfiliacionInternaService,
-    private readonly messageService: MessageService
+    private readonly messageService: MessageService,
+    private readonly mensajeCarga: MensajeCargaService
   ) {
     this.consultaEmpresaForm = this.fb.group({
       tipo_documento: [null as number | null, Validators.required],
@@ -1663,6 +1669,7 @@ export class CreateAfiliationInternalComponent implements OnInit {
     this.visibleDialogAlert = false;
     this.modalAlertTitle = '';
     this.modalAlertMessage = '';
+    this.modalAlertTextoGrande = false;
   }
 
   private bloquearIdentificacionTrabajador(): void {
@@ -2143,12 +2150,16 @@ export class CreateAfiliationInternalComponent implements OnInit {
       return;
     }
     if (this.requiereLlaveBrebMedioPago && !this.comprobanteLlaveBreb) {
+      const previa = this.validacionLlaveBrebVigente;
       this.validarLlaveBrebEnLinea();
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'Medio de pago',
-        detail: mensajeBloqueoLlaveBreb(this.validacionLlaveBrebVigente),
-      });
+      // Si se lanzó la consulta, la pantalla de carga y su popup ya avisan (T084).
+      if (this.validacionLlaveBrebVigente === previa) {
+        const aviso = avisoErrorLlaveBreb(previa);
+        this.mostrarModalLlaveBreb(
+          aviso?.titulo ?? 'Medio de pago',
+          aviso?.mensaje ?? mensajeBloqueoLlaveBreb(previa)
+        );
+      }
       return;
     }
     this.seccionPagoGuardada = true;
@@ -3901,10 +3912,11 @@ export class CreateAfiliationInternalComponent implements OnInit {
     const huella = huellaLlaveBreb(datos);
     if (!documentoValidableBreb(datos.tipoDocumento)) {
       this.validacionLlaveBreb = validacionDocumentoNoSoportado(huella);
-      alTerminar?.();
+      this.terminarValidacionLlaveBreb(this.validacionLlaveBreb, alTerminar);
       return;
     }
     this.validacionLlaveBreb = validacionEnCurso(huella);
+    this.mensajeCarga.usar(TEXTO_CARGA_LLAVE_BREB);
     this.afiliacionInterna
       .validarLlaveBrebEnWs({
         idEmpresa,
@@ -3915,21 +3927,34 @@ export class CreateAfiliationInternalComponent implements OnInit {
       })
       .subscribe({
         next: respuesta => {
-          this.registrarValidacionLlaveBreb(huella, validacionDesdeRespuesta(respuesta, huella));
-          alTerminar?.();
+          this.terminarValidacionLlaveBreb(validacionDesdeRespuesta(respuesta, huella), alTerminar);
         },
         error: (error: { status?: number }) => {
-          this.registrarValidacionLlaveBreb(huella, validacionDesdeError(error?.status, huella));
-          alTerminar?.();
+          this.terminarValidacionLlaveBreb(validacionDesdeError(error?.status, huella), alTerminar);
         },
       });
   }
 
-  /** Solo se registra si la respuesta es de la llave que sigue en pantalla (el usuario pudo cambiarla). */
-  private registrarValidacionLlaveBreb(huella: string, resultado: ValidacionLlaveBreb): void {
-    if (this.validacionLlaveBreb.huella === huella) {
+  /**
+   * Registra el resultado solo si es de la llave que sigue en pantalla (el usuario pudo cambiarla).
+   * Si falló, abre el popup y no sigue con `alTerminar`: sin llave validada no se guarda (RQ-19, T084).
+   */
+  private terminarValidacionLlaveBreb(resultado: ValidacionLlaveBreb, alTerminar?: () => void): void {
+    if (this.validacionLlaveBreb.huella === resultado.huella) {
       this.validacionLlaveBreb = resultado;
+      const aviso = avisoErrorLlaveBreb(resultado);
+      if (aviso) {
+        this.renovandoComprobanteBreb = false;
+        this.mostrarModalLlaveBreb(aviso.titulo, aviso.mensaje);
+        return;
+      }
     }
+    alTerminar?.();
+  }
+
+  private mostrarModalLlaveBreb(titulo: string, mensaje: string): void {
+    this.modalAlertTextoGrande = true;
+    this.mostrarDialogAlert(titulo, mensaje);
   }
 
   /** Validador de formato de la llave según el tipo vigente. */

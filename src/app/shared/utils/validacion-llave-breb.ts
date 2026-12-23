@@ -57,6 +57,25 @@ export const MENSAJES_VALIDACION_LLAVE_BREB: Record<EstadoValidacionLlaveBreb, s
   LIMITE_INTENTOS: 'Superó el número de intentos de validación. Espere unos minutos antes de intentarlo de nuevo'
 };
 
+/** Texto de la pantalla de carga mientras se consulta la llave (T084). */
+export const TEXTO_CARGA_LLAVE_BREB = 'Validando la llave…';
+
+/** Título del popup según la causa. Los estados sin título no abren popup (T084). */
+const TITULOS_ERROR_LLAVE_BREB: Partial<Record<EstadoValidacionLlaveBreb, string>> = {
+  NO_VALIDA: 'Llave no válida',
+  NO_DISPONIBLE: 'Validación no disponible',
+  DOCUMENTO_NO_SOPORTADO: 'Documento no admitido',
+  LIMITE_INTENTOS: 'Superó los intentos'
+};
+
+/** Popup que se muestra cuando la validación falla; null si no hay nada que avisar. */
+export function avisoErrorLlaveBreb(
+  v: ValidacionLlaveBreb | null | undefined
+): { titulo: string; mensaje: string } | null {
+  const titulo = v ? TITULOS_ERROR_LLAVE_BREB[v.estado] : undefined;
+  return v && titulo ? { titulo, mensaje: MENSAJES_VALIDACION_LLAVE_BREB[v.estado] } : null;
+}
+
 export const VALIDACION_LLAVE_BREB_INICIAL: ValidacionLlaveBreb = { estado: 'SIN_VALIDAR' };
 
 const texto = (v: unknown): string => (v ?? '').toString().trim();
