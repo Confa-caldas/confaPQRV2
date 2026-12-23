@@ -3,6 +3,7 @@ import { environment } from '../environments/environment';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { LoginService } from './services/login.service';
 import { SessionStorageItems } from './enums/session-storage-items.enum';
+import { RoutesApp } from './enums/routes.enum';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs/operators';
 
@@ -39,7 +40,14 @@ export class AppComponent implements OnInit {
     });
   }
   getCurrentComponent(url: string): string {
-    if (url == '/request-form' || url == '/create-request') {
+    // Rutas públicas: sin temporizador de inactividad ni validación de token.
+    // Se ignoran los query params (el QR puede traer, por ejemplo, ?origen=qr).
+    const ruta = url.split('?')[0];
+    if (
+      ruta == '/request-form' ||
+      ruta == '/create-request' ||
+      ruta == '/' + RoutesApp.REGISTRO_LLAVE_BREB
+    ) {
       this.requiresAuthentication = false;
     } else {
       this.requiresAuthentication = true;

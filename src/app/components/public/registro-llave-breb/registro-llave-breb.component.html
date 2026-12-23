@@ -1,0 +1,371 @@
+<section class="registro">
+  <div class="registro-card">
+    <!-- Registro guardado -->
+    <ng-container *ngIf="registroExitoso as exito; else formularioRegistro">
+      <div class="registro-exito" role="status" aria-live="polite">
+        <i class="pi pi-check-circle registro-exito__icono" aria-hidden="true"></i>
+        <h1 class="registro-titulo">¡Recibimos tu solicitud!</h1>
+
+        <div class="registro-radicado" *ngIf="exito.numero_radicado">
+          <span class="registro-radicado__etiqueta">Número de radicado</span>
+          <strong class="registro-radicado__numero">{{ exito.numero_radicado }}</strong>
+        </div>
+
+        <p class="registro-texto">Estos son los datos de tu solicitud:</p>
+
+        <dl class="registro-resumen">
+          <dt>Tipo de documento</dt>
+          <dd>{{ exito.tipo_documento }}</dd>
+          <dt>Número de documento</dt>
+          <dd>{{ exito.numero_documento }}</dd>
+          <dt>Nombres y apellidos</dt>
+          <dd>{{ exito.nombres_apellidos }}</dd>
+          <dt>Tipo de llave</dt>
+          <dd>{{ exito.tipo_llave }}</dd>
+          <dt>Llave</dt>
+          <dd class="registro-resumen__llave">{{ exito.llave }}</dd>
+        </dl>
+
+        <!-- Qué sigue: solo se permite un registro por documento, por eso no hay botón para registrar otra llave. -->
+        <div class="registro-siguiente">
+          <i class="pi pi-info-circle" aria-hidden="true"></i>
+          <p>
+            Validaremos que tu llave Bre-B esté activa con tu entidad bancaria. Si se presenta alguna novedad, te
+            contactaremos para solucionarlo.
+          </p>
+        </div>
+
+        <!-- Cierre del proceso: los navegadores no dejan cerrar por código una pestaña abierta desde un QR,
+             por eso se indica que ya terminó y se ofrece un enlace útil en lugar de un botón "Cerrar". -->
+        <p class="registro-final">
+          Te recomendamos tomar una captura de pantalla como constancia y conservar tu número de radicado.<br />
+          <strong>Ya puedes cerrar esta página.</strong>
+        </p>
+        <a class="registro-enlace" href="https://confa.co/" rel="noopener">
+          Ir a confa.co <i class="pi pi-arrow-right" aria-hidden="true"></i>
+        </a>
+      </div>
+    </ng-container>
+
+    <!-- Formulario -->
+    <ng-template #formularioRegistro>
+      <!-- En celular se oculta a la vista (el encabezado ya lo muestra), pero lo siguen leyendo los lectores de pantalla. -->
+      <h1 class="registro-titulo registro-titulo--formulario">Registro de llave Bre-B</h1>
+      <p class="registro-texto">
+        Diligencia tus datos y la llave Bre-B en la que deseas recibir tus pagos. Los campos con
+        <span class="obligatorio">*</span> son obligatorios.
+      </p>
+
+      <form [formGroup]="formulario" (ngSubmit)="registrar()" novalidate autocomplete="off">
+        <!-- Ayuda de tipos de llave: se cierra al tocar cualquier parte de la pantalla o con Escape. -->
+        <div class="ayuda-fondo" *ngIf="ayudaLlaveAbierta" (click)="cerrarAyudaLlave()">
+          <div
+            #dialogoAyudaLlave
+            class="ayuda-dialogo"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="titulo_ayuda_llave"
+            tabindex="-1">
+            <p id="titulo_ayuda_llave" class="ayuda-titulo">
+              Los tipos de llave que puede elegir para recibir transferencias o pagos en Bre-B son:
+            </p>
+            <ul class="ayuda-lista">
+              <li>
+                <strong>Número del documento de identidad:</strong> el número de identificación que tenga registrado
+                en la entidad donde tenga su cuenta o depósito electrónico.
+              </li>
+              <li>
+                <strong>Número de celular (nacional):</strong> número de celular que tenga registrado en la entidad
+                donde tenga su cuenta o depósito electrónico.
+              </li>
+              <li>
+                <strong>Correo electrónico:</strong> dirección del correo electrónico que tenga registrada en la
+                entidad donde tenga su cuenta o depósito electrónico.
+              </li>
+              <li>
+                <strong>Identificador alfanumérico:</strong> generado por la entidad donde tenga su cuenta o depósito
+                electrónico relacionada con su propia información. Inicia con el símbolo &#64;, seguido de una
+                combinación de números y/o letras.
+              </li>
+            </ul>
+            <p class="ayuda-cerrar">Toque o haga clic en cualquier parte para cerrar</p>
+          </div>
+        </div>
+
+        <!-- Región siempre presente para que el lector de pantalla anuncie al perder la conexión. -->
+        <div role="status" aria-live="polite">
+          <div class="registro-sin-conexion" *ngIf="sinConexion">
+            <i class="pi pi-wifi" aria-hidden="true"></i>
+            <span><strong>Sin conexión a internet.</strong> Puedes seguir llenando el formulario y enviarlo cuando vuelva la señal.</span>
+          </div>
+        </div>
+        <div class="campo">
+          <label for="tipo_documento" id="etiqueta_tipo_documento">Tipo de documento <span class="obligatorio">*</span></label>
+          <!-- Pantalla táctil: selector nativo (rueda en iPhone, lista del sistema en Android).
+               Con mouse: el p-dropdown de PrimeNG. Los dos usan el mismo control del formulario. -->
+          <p-dropdown
+            *ngIf="!usarSelectorNativo; else selectorNativo"
+            inputId="tipo_documento"
+            ariaLabelledBy="etiqueta_tipo_documento"
+            formControlName="tipo_documento"
+            [options]="tiposDocumento"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Seleccione el tipo de documento"
+            appendTo="body"
+            styleClass="campo-dropdown"></p-dropdown>
+          <ng-template #selectorNativo>
+            <div class="campo-select">
+              <select
+                id="tipo_documento"
+                formControlName="tipo_documento"
+                [class.campo-select--error]="invalido('tipo_documento')"
+                [attr.aria-invalid]="invalido('tipo_documento')"
+                aria-describedby="error_tipo_documento">
+                <option [ngValue]="null" disabled hidden>Seleccione el tipo de documento</option>
+                <option *ngFor="let opcion of tiposDocumento" [ngValue]="opcion.value">{{ opcion.label }}</option>
+              </select>
+              <i class="pi pi-chevron-down campo-select__flecha" aria-hidden="true"></i>
+            </div>
+          </ng-template>
+          <small
+            id="error_tipo_documento"
+            class="campo-error"
+            [class.campo-error--activo]="invalido('tipo_documento')"
+            aria-live="polite">{{ invalido('tipo_documento') ? 'Seleccione el tipo de documento.' : '' }}</small>
+        </div>
+
+        <div class="campo">
+          <label for="numero_documento">Número de documento <span class="obligatorio">*</span></label>
+          <input
+            id="numero_documento"
+            pInputText
+            pKeyFilter="int"
+            inputmode="numeric"
+            [attr.maxlength]="longitudDocumento.max"
+            formControlName="numero_documento"
+            [attr.enterkeyhint]="teclaEnter('numero_documento')"
+            (keydown.enter)="siguienteCampo($event)"
+            placeholder="Ej: 1053123456"
+            [attr.aria-invalid]="invalido('numero_documento')"
+            aria-describedby="error_numero_documento" />
+          <small
+            id="error_numero_documento"
+            class="campo-error"
+            [class.campo-error--activo]="invalido('numero_documento')"
+            aria-live="polite">{{ invalido('numero_documento') ? mensajeErrorDocumento : '' }}</small>
+        </div>
+
+        <div class="campo">
+          <label for="nombres_apellidos">Nombres y apellidos <span class="obligatorio">*</span></label>
+          <input
+            id="nombres_apellidos"
+            pInputText
+            autocomplete="name"
+            autocapitalize="words"
+            autocorrect="off"
+            spellcheck="false"
+            [maxlength]="longitudMaximaNombre"
+            formControlName="nombres_apellidos"
+            [attr.enterkeyhint]="teclaEnter('nombres_apellidos')"
+            (keydown.enter)="siguienteCampo($event)"
+            placeholder="Nombre completo"
+            [attr.aria-invalid]="invalido('nombres_apellidos')"
+            aria-describedby="error_nombres_apellidos" />
+          <small
+            id="error_nombres_apellidos"
+            class="campo-error"
+            [class.campo-error--activo]="invalido('nombres_apellidos')"
+            aria-live="polite">{{ invalido('nombres_apellidos') ? mensajeErrorNombre : '' }}</small>
+        </div>
+
+        <!-- Tipo de llave: botones grandes (radios nativos con estilo de botón: funcionan con flechas y lector de pantalla). -->
+        <div class="campo">
+          <div class="campo-encabezado">
+            <span class="campo-etiqueta" id="etiqueta_tipo_llave">Tipo de llave <span class="obligatorio">*</span></span>
+            <button
+              #botonAyudaLlave
+              type="button"
+              class="boton-ayuda"
+              aria-haspopup="dialog"
+              aria-label="¿Qué tipos de llave hay?"
+              (click)="abrirAyudaLlave()">
+              <i class="pi pi-info-circle" aria-hidden="true"></i>
+            </button>
+          </div>
+          <div
+            class="opciones-llave"
+            role="radiogroup"
+            aria-labelledby="etiqueta_tipo_llave"
+            aria-describedby="error_tipo_llave"
+            [attr.aria-invalid]="invalido('tipo_llave')">
+            <label
+              *ngFor="let opcion of tiposLlave"
+              class="opcion-llave"
+              [class.opcion-llave--seleccionada]="formulario.get('tipo_llave')?.value === opcion.value"
+              [class.opcion-llave--error]="invalido('tipo_llave')">
+              <input type="radio" name="tipo_llave" formControlName="tipo_llave" [value]="opcion.value" />
+              <i class="pi {{ opcion.icono }}" aria-hidden="true"></i>
+              <span>{{ opcion.etiquetaCorta }}</span>
+            </label>
+          </div>
+          <small
+            id="error_tipo_llave"
+            class="campo-error"
+            [class.campo-error--activo]="invalido('tipo_llave')"
+            aria-live="polite">{{ invalido('tipo_llave') ? 'Seleccione el tipo de llave.' : '' }}</small>
+        </div>
+
+        <div class="campo">
+          <label for="llave">Llave <span class="obligatorio">*</span></label>
+          <div class="campo-con-indicador">
+          <input
+            id="llave"
+            pInputText
+            formControlName="llave"
+            [attr.enterkeyhint]="teclaEnter('llave')"
+            (keydown.enter)="siguienteCampo($event)"
+            [readonly]="esLlaveDocumento"
+            [class.campo-coincide]="estadoLlave === 'valida'"
+            [class.campo-no-coincide]="estadoLlave === 'invalida'"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+            [attr.inputmode]="opcionTipoSeleccionado?.inputmode || 'text'"
+            [attr.maxlength]="opcionTipoSeleccionado?.maxlength || 250"
+            [placeholder]="opcionTipoSeleccionado?.placeholder || 'Primero seleccione el tipo de llave'"
+            [attr.aria-invalid]="invalido('llave')"
+            aria-describedby="ayuda_llave error_llave"
+            (copy)="bloquearPortapapeles($event)"
+            (cut)="bloquearPortapapeles($event)" />
+            <i
+              *ngIf="estadoLlave === 'valida'"
+              class="pi pi-check-circle indicador indicador--ok"
+              title="Llave válida"
+              aria-label="Llave válida"></i>
+            <i
+              *ngIf="estadoLlave === 'invalida'"
+              class="pi pi-times-circle indicador indicador--error"
+              title="Llave no válida"
+              aria-label="Llave no válida"></i>
+          </div>
+          <small
+            id="ayuda_llave"
+            class="campo-ayuda"
+            *ngIf="opcionTipoSeleccionado && estadoLlave !== 'valida' && !invalido('llave')">
+            {{ opcionTipoSeleccionado.ayuda }}
+          </small>
+          <small
+            id="error_llave"
+            class="campo-error"
+            [class.campo-error--activo]="invalido('llave')"
+            aria-live="polite">{{ invalido('llave') ? mensajeErrorLlave : '' }}</small>
+        </div>
+
+        <!-- Si la llave es el documento no se pide: el documento ya se confirmó arriba. -->
+        <div class="campo" *ngIf="!esLlaveDocumento">
+          <label for="confirmar_llave">Confirmar llave <span class="obligatorio">*</span></label>
+          <div class="campo-con-indicador">
+          <input
+            id="confirmar_llave"
+            pInputText
+            formControlName="confirmar_llave"
+            [attr.enterkeyhint]="teclaEnter('confirmar_llave')"
+            (keydown.enter)="siguienteCampo($event)"
+            [class.campo-coincide]="estadoConfirmacion === 'coincide'"
+            [class.campo-no-coincide]="estadoConfirmacion === 'no-coincide'"
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+            [attr.inputmode]="opcionTipoSeleccionado?.inputmode || 'text'"
+            [attr.maxlength]="opcionTipoSeleccionado?.maxlength || 250"
+            placeholder="Escriba nuevamente la llave"
+            [attr.aria-invalid]="invalido('confirmar_llave')"
+            aria-describedby="ayuda_confirmar_llave error_confirmar_llave"
+            (paste)="bloquearPortapapeles($event)"
+            (drop)="bloquearPortapapeles($event)"
+            (copy)="bloquearPortapapeles($event)"
+            (cut)="bloquearPortapapeles($event)" />
+            <i
+              *ngIf="estadoConfirmacion === 'coincide'"
+              class="pi pi-check-circle indicador indicador--ok"
+              title="Las llaves coinciden"
+              aria-label="Las llaves coinciden"></i>
+            <i
+              *ngIf="estadoConfirmacion === 'no-coincide'"
+              class="pi pi-times-circle indicador indicador--error"
+              title="Las llaves no coinciden"
+              aria-label="Las llaves no coinciden"></i>
+          </div>
+          <small
+            id="ayuda_confirmar_llave"
+            class="campo-ayuda"
+            *ngIf="estadoConfirmacion !== 'coincide' && !invalido('confirmar_llave')">
+            Digítala de nuevo; no se permite pegar.
+          </small>
+          <small
+            id="error_confirmar_llave"
+            class="campo-error"
+            [class.campo-error--activo]="invalido('confirmar_llave')"
+            aria-live="polite">{{ invalido('confirmar_llave') ? mensajeErrorConfirmacion : '' }}</small>
+        </div>
+
+        <!-- Campo trampa para bots: oculto para las personas y los lectores de pantalla. -->
+        <div class="campo-trampa" aria-hidden="true">
+          <label for="sitio_web">Sitio web</label>
+          <input id="sitio_web" type="text" tabindex="-1" autocomplete="off" formControlName="sitio_web" />
+        </div>
+
+        <div class="registro-alerta" role="alert" *ngIf="mensajeError">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          <span>{{ mensajeError }}</span>
+        </div>
+
+        <!-- 409: el documento ya tiene llave. No es un error de la persona: se explica y se ofrece el camino. -->
+        <div class="registro-existente" role="alert" *ngIf="documentoYaRegistrado">
+          <i class="pi pi-info-circle" aria-hidden="true"></i>
+          <div>
+            <p class="registro-existente__titulo">Este documento ya tiene una llave Bre-B registrada.</p>
+            <ul class="registro-existente__lista">
+              <li>
+                <strong>¿Necesitas cambiarla?</strong> El trabajador puede hacerlo a través de
+                <a class="registro-existente__enlace" href="https://miperfil.confa.co/#/login" target="_blank" rel="noopener noreferrer">Mi Perfil<i class="pi pi-external-link" aria-hidden="true"></i><span class="sr-only"> (se abre en una pestaña nueva)</span></a>.
+              </li>
+              <li>
+                <strong>¿Crees que es un error?</strong> Radica tu caso a través del
+                <a class="registro-existente__enlace" href="https://aportes-subsidios.confa.co/create-request" target="_blank" rel="noopener noreferrer">Gestor de Solicitudes<i class="pi pi-external-link" aria-hidden="true"></i><span class="sr-only"> (se abre en una pestaña nueva)</span></a>.
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 409: la llave ya la registró otra persona (las llaves Bre-B son de una sola persona). -->
+        <div class="registro-existente" role="alert" *ngIf="llaveYaRegistrada">
+          <i class="pi pi-info-circle" aria-hidden="true"></i>
+          <div>
+            <p class="registro-existente__titulo">Esta llave Bre-B ya está registrada por otra persona.</p>
+            <ul class="registro-existente__lista">
+              <li>
+                <strong>Revisa que la hayas escrito bien.</strong> Cada llave solo puede registrarse una vez.
+              </li>
+              <li>
+                <strong>¿Es tu llave?</strong> Radica tu caso a través del
+                <a class="registro-existente__enlace" href="https://aportes-subsidios.confa.co/create-request" target="_blank" rel="noopener noreferrer">Gestor de Solicitudes<i class="pi pi-external-link" aria-hidden="true"></i><span class="sr-only"> (se abre en una pestaña nueva)</span></a>.
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Se ve atenuado mientras falte algo, pero se puede tocar: lleva al primer campo con error. -->
+        <p-button
+          type="submit"
+          label="Registrar llave"
+          icon="pi pi-send"
+          [styleClass]="formulario.invalid ? 'registro-boton registro-boton--incompleto' : 'registro-boton'"
+          [loading]="enviando"
+          [disabled]="enviando"></p-button>
+      </form>
+    </ng-template>
+  </div>
+</section>

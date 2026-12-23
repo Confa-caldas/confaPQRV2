@@ -237,6 +237,25 @@ const routes: Routes = [
       ),
   },
   {
+    // Pública (sin sessionGuard): se llega por QR. También declarada en AppComponent.getCurrentComponent.
+    path: RoutesApp.REGISTRO_LLAVE_BREB,
+    component: LayoutRequestComponent,
+    data: { tituloEncabezado: 'Registro de llave Bre-B', encabezadoCompactoMovil: true },
+    loadChildren: () =>
+      import('./components/public/registro-llave-breb/registro-llave-breb.module').then(
+        m => m.RegistroLlaveBrebModule
+      ),
+  },
+  {
+    path: RoutesApp.CONSULTA_REGISTRO_LLAVE_BREB,
+    canActivate: [sessionGuard],
+    component: LayoutComponent,
+    loadChildren: () =>
+      import(
+        './components/private/consulta-registro-llave-breb/consulta-registro-llave-breb.module'
+      ).then(m => m.ConsultaRegistroLlaveBrebModule),
+  },
+  {
     path: RoutesApp.CREATE_REQUEST_INTERNAL,
     canActivate: [sessionGuard],
     component: LayoutComponent,

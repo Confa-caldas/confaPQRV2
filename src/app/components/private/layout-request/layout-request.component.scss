@@ -301,6 +301,35 @@
   }
 }
 
+// Variante compacta SOLO en celular (data.encabezadoCompactoMovil en la ruta): encabezado, franja y
+// margen más bajos para que el formulario se vea desde la primera pantalla. En escritorio no aplica.
+.container-layout--compacto-movil {
+  @media (max-width: 575px) {
+    .header_title,
+    .header_content {
+      height: 64px;
+      font-size: medium;
+    }
+
+    .header_title {
+      padding: 0 5%;
+    }
+
+    .sub-header_img {
+      max-height: 36px;
+      width: auto;
+    }
+
+    .header_banner__item {
+      height: 6px;
+    }
+
+    .body {
+      margin-top: 8px;
+    }
+  }
+}
+
 .footer-img,
 .footer-button {
   align-items: center;
