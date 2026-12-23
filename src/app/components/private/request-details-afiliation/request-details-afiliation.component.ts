@@ -1530,11 +1530,9 @@ loading = false;
       next: (res) => {
         if (res?.code === 200 && Array.isArray(res.data)) {
           const activos = res.data.filter((t) => t.esta_activo !== false);
-          // El valor es el código que guarda la persona (CC, CE, PPT...), no el de Genesys (C, E, M...):
-          // la Lambda de actualización solo acepta esos códigos y con el de Genesys respondía error.
           let opciones = activos.map((t) => ({
             label: t.tipo_documento || '',
-            value: t.tipo_documento ?? '',
+            value: t.tipo_documento_genesys ?? t.tipo_documento ?? '',
           })).filter((o) => o.value !== '' || o.label !== '');
           let opts = asegurarValorActual(opciones);
           (this.afiliationRequestDetails?.beneficiarios ?? []).forEach((ben) => {
@@ -2475,7 +2473,7 @@ getRequestDetails(request_details: number) {
           this.guardarSnapshotBeneficiarios();
           this.messageService.add({ severity: 'success', summary: 'Guardado', detail: 'Los datos del beneficiario se actualizaron correctamente.' });
         } else {
-          this.messageService.add({ severity: 'warn', summary: 'Aviso', detail: this.detalleErrorActualizacion(res) });
+          this.messageService.add({ severity: 'warn', summary: 'Aviso', detail: res?.message || 'No se pudo actualizar.' });
         }
       },
       error: () => {
@@ -3288,15 +3286,6 @@ getRequestDetails(request_details: number) {
     });
   }
 
-  /**
-   * Texto del aviso cuando la actualización de persona no responde 200. La Lambda envía el motivo
-   * en `data` (ej: "Falta el campo obligatorio: genero") y en `message` solo "Error".
-   */
-  private detalleErrorActualizacion(res: { message?: string; data?: unknown } | null | undefined): string {
-    if (typeof res?.data === 'string' && res.data.trim()) return res.data;
-    return res?.message || 'No se pudo actualizar.';
-  }
-
   /** Abre el diálogo de confirmación para guardar los datos del trabajador. */
   abrirConfirmacionGuardarTrabajador(): void {
     if (this.guardandoDatosTrabajador || !this.hayCambiosEnDatosTrabajador) return;
@@ -3357,7 +3346,7 @@ getRequestDetails(request_details: number) {
           this.guardarSnapshotDatosTrabajador();
           this.messageService.add({ severity: 'success', summary: 'Guardado', detail: 'Los datos del afiliado se actualizaron correctamente.' });
         } else {
-          this.messageService.add({ severity: 'warn', summary: 'Aviso', detail: this.detalleErrorActualizacion(res) });
+          this.messageService.add({ severity: 'warn', summary: 'Aviso', detail: res?.message || 'No se pudo actualizar.' });
         }
       },
       error: () => {
