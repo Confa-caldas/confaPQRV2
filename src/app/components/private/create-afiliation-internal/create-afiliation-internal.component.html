@@ -1625,33 +1625,6 @@
                       El número de cuenta y la confirmación no coinciden.
                     </span>
                   </div>
-                  <div class="cai-form-field" *ngIf="requiereDatosBancariosMedioPago() && !esBrebSeleccionadoMedioPago">
-                    <label class="cai-form-label" for="caiMpBreB">Llave Bre-B asociada a la cuenta (Opcional)</label>
-                    <input
-                      id="caiMpBreB"
-                      pInputText
-                      type="text"
-                      formControlName="llave_breb"
-                      maxlength="100"
-                      class="cai-input-plain cai-input-plain--full"
-                      placeholder="Ingrese la llave Bre-B asociada a la cuenta" />
-                  </div>
-                  <div class="cai-form-field" *ngIf="requiereDatosBancariosMedioPago() && !esBrebSeleccionadoMedioPago">
-                    <label class="cai-form-label" for="caiMpBreBC">Confirmar Llave Bre-B asociada a la cuenta (Opcional)</label>
-                    <input
-                      id="caiMpBreBC"
-                      pInputText
-                      type="text"
-                      formControlName="confirmar_llave_breb"
-                      appSinCopiarPegar
-                      maxlength="100"
-                      class="cai-input-plain cai-input-plain--full"
-                      placeholder="Confirme la llave Bre-B asociada a la cuenta"
-                      autocomplete="off" />
-                    <span class="cai-form-field__error" *ngIf="solicitudMedioPagoForm.hasError('confirmacionLlaveBreB') && solicitudMedioPagoForm.touched">
-                      Si ingresa la llave Bre-B, debe confirmarla y que coincida.
-                    </span>
-                  </div>
                 </div>
                 <div class="cai-acc-actions">
                   <p-button

@@ -94,3 +94,12 @@ export function etiquetaTipoLlaveBreb(tipo: unknown): string {
   const valor = texto(tipo).toUpperCase();
   return TIPOS_LLAVE_BREB.find(t => t.value === valor)?.label ?? '—';
 }
+
+/** Llave que se envía al guardar: solo con Transferencia y la entidad Bre-B (T086). */
+export function llaveBrebParaGuardar(
+  medioPago: string | null | undefined,
+  esBreb: boolean,
+  llave: string | null | undefined
+): string | undefined {
+  return esTransferencia(medioPago) && esBreb && texto(llave) ? texto(llave) : undefined;
+}

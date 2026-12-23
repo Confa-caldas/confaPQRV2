@@ -96,6 +96,7 @@ import {
   esEntidadBreb,
   esLlaveBrebSoloLectura,
   requiereConfirmacionLlaveBreb,
+  llaveBrebParaGuardar,
   tipoLlaveBrebParaGuardar,
 } from '../../../shared/utils/medio-pago-breb';
 import {
@@ -5620,7 +5621,11 @@ export class CreateAfiliationInternalComponent implements OnInit {
       idEntidadBancaria: idEntidad != null && !Number.isNaN(idEntidad) ? idEntidad : undefined,
       tipoCuenta: this.resolverCodigoTipoCuentaMedioPago(),
       numeroCuenta: (medioPago.numero_cuenta ?? '').toString().trim() || undefined,
-      llaveBreb: (medioPago.llave_breb ?? '').toString().trim() || undefined,
+      llaveBreb: llaveBrebParaGuardar(
+        medioPago.medio_pago,
+        this.esBrebSeleccionadoMedioPago,
+        medioPago.llave_breb
+      ),
       tipoLlaveBreb: tipoLlaveBrebParaGuardar(
         medioPago.medio_pago,
         this.esBrebSeleccionadoMedioPago,

@@ -1,4 +1,5 @@
 import {
+  llaveBrebParaGuardar,
   cambiosAlCambiarEntidad,
   cambiosAlCambiarMedioPago,
   cambiosAlCambiarTipoLlave,
@@ -126,5 +127,14 @@ describe('medio-pago-breb (gestor)', () => {
         expect(etiquetaTipoLlaveBreb(v)).withContext(String(v)).toBe('—')
       );
     });
+  });
+});
+
+describe('llaveBrebParaGuardar (T086)', () => {
+  it('solo envía la llave con Transferencia y Bre-B', () => {
+    expect(llaveBrebParaGuardar('Transferencia', true, ' 3001234567 ')).toBe('3001234567');
+    expect(llaveBrebParaGuardar('Transferencia', false, '3001234567')).toBeUndefined();
+    expect(llaveBrebParaGuardar('Efectivo', true, '3001234567')).toBeUndefined();
+    expect(llaveBrebParaGuardar('Transferencia', true, '')).toBeUndefined();
   });
 });
